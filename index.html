@@ -102,6 +102,8 @@ footer.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;min-height:40px;disp
 tr.click.sel td{background:var(--panel2);font-weight:600}
 .pnames{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk input{width:22px;min-height:22px}
+.ptabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.ptabs .chip{display:inline-flex;align-items:center;gap:8px}.ptabs svg{width:18px;height:18px;flex:none}
+.libframe{display:block;width:100%;height:max(620px,calc(100dvh - 210px));border:0;border-radius:16px;background:#1a120d;box-shadow:0 10px 30px #0005}
 .status{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--mut)}
 @media(max-width:600px){.game{grid-template-columns:1fr;gap:8px}.gside{flex-direction:row-reverse;justify-content:space-between;align-items:center}table{font-size:13px}.hide-s{display:none}.seatrow{grid-template-columns:64px 1fr 48px}}
 @media(prefers-reduced-motion:no-preference){.card,.game{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
@@ -306,7 +308,10 @@ const logicalToday=()=>{const d=new Date(Date.now()-6*36e5);d.setMinutes(d.getMi
 const daysAgo=iso=>{if(!iso)return'';const n=Math.round((new Date(logicalToday())-new Date(iso))/864e5);return n<=0?'hoy':n===1?'ayer':`hace ${n} días`};
 const rid=id=>id.replace(/[^a-z0-9-]/g,'_');
 
-let selP=null,pendingP=null,selPD=null;
+let selP=null,pendingP=null,selPD=null,pTab='stats';
+const BOOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5 2.5 2.5 0 0 0 6.5 24H19"/><path d="M8 7h7M8 11h5"/></svg>';
+const ptabs=n=>`<div class="ptabs" role="tablist" aria-label="Perfil de ${esc(n)}"><button class="chip ${pTab==='stats'?'on':''}" data-ptab="stats" role="tab" aria-selected="${pTab==='stats'}">Estadísticas</button><button class="chip ${pTab==='lib'?'on':''}" data-ptab="lib" role="tab" aria-selected="${pTab==='lib'}">${BOOK}Biblioteca</button></div>`;
+const libHTML=n=>`<iframe class="libframe" src="library.html?p=${encodeURIComponent(n)}&embed=1" title="Biblioteca de mazos de ${esc(n)}"></iframe><p class="note"><a href="library.html?p=${encodeURIComponent(n)}" target="_blank" rel="noopener">Abrir la biblioteca de ${esc(n)} en pantalla completa</a></p>`;
 V.ranking=()=>{const S=stats();const ps=sortRows(S.players,'rank');
  return`<h2>Ranking de jugadores</h2><p class="sub">El "ELO" es el mismo de tu planilla: winrate suavizado hacia 25% (como si cada jugador partiera con 100 partidas al 25%), ×5000. La barra muestra dónde está realmente tu winrate con 90% de certeza: mientras menos partidas, más ancha.</p>
  <div class="card scroll"><table><thead><tr>${TH('rank','rank','#')}${TH('rank','name','Jugador','')}${TH('rank','elo','ELO')}${TH('rank','P','P')}${TH('rank','W','W')}${TH('rank','wr','WR')}<th class="hide-s" style="width:32%">Rango probable del WR (línea = 25% esperado)</th></tr></thead><tbody>
@@ -315,7 +320,7 @@ V.ranking=()=>{const S=stats();const ps=sortRows(S.players,'rank');
  </tbody></table><p class="note">Escala de la barra: 0% a 80%. Toca un jugador para ver su perfil.</p></div>`};
 V.jugadores=()=>{const S=stats();const gp=Object.fromEntries(S.players.map(p=>[p.name,p.P]));const names=[...db.players].sort((a,b)=>(gp[b]||0)-(gp[a]||0)||a.localeCompare(b,'es'));
  return`<h2>Jugadores</h2><div class="pnames">${names.map(n=>`<button class="chip ${n===selP?'on':''}" data-pp="${esc(n)}">${esc(n)}</button>`).join('')}</div>
- <section id="pdet">${selP?(playerDetail(S,selP)||`<p class="sub">${esc(selP)} todavía no tiene partidas.</p>`):'<p class="sub">Elige un jugador para ver su perfil: mazos, colores y enfrentamientos.</p>'}</section>`};
+ <section id="pdet">${selP?ptabs(selP)+(pTab==='lib'?libHTML(selP):playerDetail(S,selP)||`<p class="sub">${esc(selP)} todavía no tiene partidas.</p>`):'<p class="sub">Elige un jugador para ver su perfil: mazos, colores y enfrentamientos.</p>'}</section>`};
 function playerDetail(S,name){const p=S.players.find(x=>x.name===name);if(!p)return'';
  const tot=Object.values(p.colors).reduce((a,b)=>a+b,0)||1;
  const own=sortRows(S.decks.filter(d=>d.owner===name),'own');
@@ -401,6 +406,7 @@ addEventListener('hashchange',()=>{selP=pendingP;pendingP=null;selD=pendingD;pen
 const view=document.getElementById('view');
 view.addEventListener('click',async e=>{const t=e.target;
  const so=t.closest('[data-sort]');if(so){const[tb,k]=so.dataset.sort.split(':');const s=SORT[tb];if(s.k===k)s.d=-s.d;else{s.k=k;s.d=ASC.has(k)?1:-1}render();return}
+ const pt=t.closest('[data-ptab]');if(pt){pTab=pt.dataset.ptab;render();return}
  const pd=t.closest('[data-pd]');if(pd){selPD=selPD===pd.dataset.pd?null:pd.dataset.pd;render();return}
  const pr=t.closest('[data-p]');if(pr){pendingP=pr.dataset.p;location.hash='#jugadores';return}
  const pp=t.closest('[data-pp]');if(pp){selP=pp.dataset.pp;selPD=null;render();return}
@@ -540,7 +546,7 @@ document.getElementById('verBtn').onclick=async()=>{cdlg.showModal();const box=d
 (async()=>{
  try{await load()}catch(e){console.error(e);note('No se pudo conectar a la base de datos: '+(e.message||e),0);if(sb)return}
  render();
- if(sb)document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!dlg.open&&!ddlg.open){try{await load();render()}catch(e){}}});
+ if(sb)document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!dlg.open&&!ddlg.open&&!(pTab==='lib'&&location.hash==='#jugadores')){try{await load();render()}catch(e){}}});
 })();
 }
 </script>

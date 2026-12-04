@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTG Deck Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game-room at night — warm, a little theatrical, proud of the collection.
+   IDEA: a wooden display shelf where deck boxes wait to be picked up and opened.
+   PICTURE: 3D deck boxes with commander art; hovering lifts the lid and fans cards out.
+   COLOUR+TYPE: walnut + lamp-gold, each box wears its colour identity; Cinzel titles, Inter text.
+   LAYOUT: lamp-lit header, shelves of boxes, a drawer of the list drops under the row; crypt at the bottom. */
+:root{color-scheme:dark;--wall:#1a120d;--wood:#5b3a22;--wood2:#3b2414;--gold:#e8c172;--ink:#f3eadb;--mute:#b9a88f;--red:#ff4b3e;--panel:#21170f;--line:#4a3424;--w:184px;--h:256px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background:radial-gradient(1200px 520px at 50% -120px,rgba(255,196,110,.28),transparent 70%),
+repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 140px),
+linear-gradient(#24180f,var(--wall) 40%,#120c08)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,56px) max(4vw,16px) 8px;text-align:center}
+h1{font:900 clamp(34px,6vw,58px)/1.05 Cinzel,serif;margin:0;letter-spacing:.01em;color:var(--gold);
+text-shadow:0 2px 0 #6b4513,0 0 32px rgba(255,190,90,.35);text-wrap:balance}
+.sub{color:var(--mute);margin:10px 0 22px}
+.sub a{color:var(--gold)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.search{flex:0 1 380px;height:44px;border-radius:22px;border:1px solid var(--line);background:rgba(0,0,0,.35);padding:0 18px;font-size:16px}
+.btn{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font-size:14px}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.btn.gold{background:linear-gradient(#f1d18a,#c99642);color:#2a1808;border:0;font-weight:600}
+.hidden{display:none!important}
+.back{display:inline-block;margin-bottom:14px;color:var(--mute);text-decoration:none;font-size:14px}.back:hover{color:var(--gold)}
+.sub button.lk{background:none;border:0;color:var(--gold);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+body.embed header{padding-top:18px}body.embed h1{font-size:clamp(26px,4vw,40px)}
+body.nosetup .tools,body.nosetup .tabs,body.nosetup .v-shelf,body.nosetup .v-tier{display:none!important}
+.setup{max-width:640px;margin:10px auto 60px;padding:0 16px}
+.setup .in{border:1px solid var(--line);border-radius:14px;padding:26px;background:linear-gradient(var(--panel),#170f09);text-align:center}
+.setup h2{margin:0 0 8px;font:700 24px Cinzel,serif;color:var(--gold)}
+.setup p{color:var(--mute);margin:0 0 16px}
+.setup form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.setup input{flex:1 1 280px;height:44px;border-radius:22px;border:1px solid var(--line);background:#120c08;padding:0 16px;font-size:16px}
+.btn:disabled{opacity:.6;cursor:wait}
+</style>
+
+<header>
+  <a class="back hidden" id="back" href="./#jugadores">← Volver al EDH Tracker</a>
+  <h1 id="h1">MTG Deck Library</h1>
+  <p class="sub" id="sub">Cargando biblioteca…</p>
+  <div class="tools">
+    <input class="search" id="q" type="search" placeholder="Buscar mazo, comandante o carta…" aria-label="Buscar">
+    <button class="btn gold" id="upd" type="button">Actualizar mazos</button>
+    <button class="btn" id="wlbtn" type="button">Todas las wishlists</button>
+    <button class="btn" id="exp" type="button">Respaldar</button>
+    <label class="btn" for="imp" style="display:inline-flex;align-items:center">Restaurar<input id="imp" type="file" accept="application/json" class="hidden"></label>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Vistas">
+    <button type="button" role="tab" data-tab="repisa" aria-selected="true">Repisa</button>
+    <button type="button" role="tab" data-tab="tierlist" aria-selected="false">Tierlist</button>
+  </nav>
+</header>
+<section class="setup hidden" id="setup"><div class="in">
+  <h2>Arma tu biblioteca</h2>
+  <p>Pega el link de tu perfil de <b>Moxfield</b> o de <b>Archidekt</b>. La app lee tus mazos públicos y los pone en la repisa; los incompletos quedan en una bandeja para que decidas.</p>
+  <form id="setf"><input id="setu" placeholder="moxfield.com/users/tu-usuario  o  archidekt.com/u/tu-usuario" aria-label="Link de tu perfil de Moxfield o Archidekt" autocomplete="off"><button class="btn gold" type="submit">Armar biblioteca</button></form>
+  <p class="msg" id="setmsg"></p>
+</div></section>
+<style>
+.tabs{display:inline-flex;gap:4px;margin-top:22px;padding:4px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid var(--line)}
+.tabs button{height:40px;padding:0 22px;border-radius:999px;border:0;background:none;cursor:pointer;font:700 15px Cinzel,serif;color:var(--mute)}
+.tabs button[aria-selected=true]{background:linear-gradient(#f1d18a,#c99642);color:#2a1808}
+body.vt .v-shelf{display:none!important}
+body:not(.vt) .v-tier{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:70;display:flex;gap:14px;align-items:center;padding:10px 12px 10px 18px;border-radius:999px;
+background:#2b1e13;border:1px solid #8a6a3a;box-shadow:0 14px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.3s;font-size:14px;max-width:92vw}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;color:var(--gold);font-size:13px}
+</style>
+<div class="toast" id="toast" role="status"><span id="ttext"></span><button type="button" id="tundo">Deshacer</button></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:10px max(3vw,12px) 40px}
+.row{position:relative;display:flex;justify-content:center;gap:28px;padding:120px 22px 0;margin-bottom:34px}
+.row::after{content:"";position:absolute;left:0;right:0;bottom:-26px;height:26px;border-radius:3px;
+background:linear-gradient(#8a5a35,#6b4327 30%,var(--wood2));box-shadow:0 18px 26px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,220,170,.25)}
+.row::before{content:"";position:absolute;left:2%;right:2%;bottom:0;height:60px;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+.slot{width:var(--w);flex:none;position:relative;z-index:1}
+.box{position:relative;display:block;width:100%;height:var(--h);padding:0;border:0;background:none;cursor:pointer;perspective:700px;
+transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s}
+.box::after{content:"";position:absolute;top:5px;right:-11px;width:11px;height:calc(100% - 5px);background:linear-gradient(90deg,var(--c2),#000);
+transform:skewY(-28deg);transform-origin:left top;filter:brightness(.45);border-radius:0 2px 2px 0}
+.inner{position:absolute;inset:0;border-radius:6px;background:linear-gradient(#0b0705,#24170e)}
+.cards{position:absolute;inset:0;z-index:1;pointer-events:none}
+.card{position:absolute;left:50%;bottom:34px;width:70%;aspect-ratio:63/88;margin-left:-35%;border-radius:5.5%;overflow:hidden;
+background:radial-gradient(ellipse 34% 40% at 50% 50%,#c79a5b 0 40%,#5b3417 42% 46%,transparent 47%),linear-gradient(135deg,#3a2416,#6b4a2b 50%,#3a2416);
+border:3px solid #120c08;box-shadow:0 6px 18px rgba(0,0,0,.55);transition:transform .5s cubic-bezier(.2,.9,.25,1.15)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.front{position:absolute;left:0;right:0;top:58px;bottom:0;z-index:2;border-radius:0 0 6px 6px;overflow:hidden;
+background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 14px 22px rgba(0,0,0,.55)}
+.front img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.front::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.9));pointer-events:none}
+.cmd{position:absolute;left:10px;right:10px;bottom:9px;z-index:1;font:700 13px/1.2 Cinzel,serif;color:var(--gold);text-align:left;text-shadow:0 1px 2px #000}
+.pips{position:absolute;top:8px;right:8px;z-index:1;display:flex;gap:3px}
+.pip{width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.6);box-shadow:0 1px 3px #000}
+.lid{position:absolute;left:-3px;right:-3px;top:0;height:64px;z-index:3;border-radius:7px 7px 3px 3px;display:flex;align-items:center;justify-content:center;padding:6px 12px;
+background:linear-gradient(170deg,rgba(255,255,255,.22),transparent 40%),linear-gradient(120deg,var(--c1),var(--c2));
+box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35),0 4px 8px rgba(0,0,0,.5);
+transform-origin:50% 0;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.lid span{font:700 13.5px/1.15 Cinzel,serif;color:#fff8e8;text-align:center;text-shadow:0 1px 0 rgba(0,0,0,.7),0 0 6px rgba(0,0,0,.5);
+display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.box.open,.slot:hover .box{transform:translateY(-10px);filter:drop-shadow(0 0 16px var(--glow)) drop-shadow(0 0 34px var(--glow))}
+.box.open .lid,.slot:hover .lid{transform:translateY(-52px) rotateX(58deg) scale(.96);z-index:0;filter:brightness(.8)}
+.box.open .card,.slot:hover .card{transition-delay:.06s}
+.box.open .k0,.slot:hover .k0{transform:translate(-34%,-108px) rotate(-13deg)}
+.box.open .k1,.slot:hover .k1{transform:translate(0,-132px)}
+.box.open .k2,.slot:hover .k2{transform:translate(34%,-108px) rotate(13deg)}
+.slot:hover .k1{transition-delay:.12s}.slot:hover .k2{transition-delay:.18s}
+.tagline{margin-top:10px;text-align:center;font-size:12.5px;color:var(--mute);line-height:1.3}
+.tagline b{color:var(--red);font-weight:600}
+.tagline i{color:var(--gold);font-style:normal}
+.empty{text-align:center;color:var(--mute);padding:60px 0}
+@media(max-width:600px){:root{--w:146px;--h:206px}.row{gap:18px;padding:100px 8px 0}.lid{height:54px}.front{top:48px}.lid span{font-size:12px}
+.box.open .k1,.slot:hover .k1{transform:translate(0,-104px)}.box.open .k0,.slot:hover .k0{transform:translate(-34%,-86px) rotate(-13deg)}.box.open .k2,.slot:hover .k2{transform:translate(34%,-86px) rotate(13deg)}}
+</style>
+<style>
+.tray{max-width:1240px;margin:18px auto 0;padding:0 max(3vw,12px)}
+.tray .in{border:1px dashed #8a6a3a;border-radius:12px;padding:16px 18px;background:rgba(232,193,114,.06)}
+.tray h3{margin:0 0 4px;font:700 18px Cinzel,serif;color:var(--gold);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tray h3 .btn{height:34px;font:500 13px Inter,sans-serif;margin-left:auto}
+.tray p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.nl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.nd{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.nd b{font:700 14px/1.2 Cinzel,serif}.nd small{color:var(--mute);font-size:12.5px}
+.nd .r{display:flex;gap:6px;flex-wrap:wrap}.nd .r .btn{height:34px;font-size:13px;padding:0 12px}
+.hid{margin-top:12px;color:var(--mute);font-size:13px}.hid summary{cursor:pointer}
+.hid button{background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:6px 6px 0 0;font-size:12.5px;cursor:pointer;color:var(--mute)}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(8,5,3,.8);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:linear-gradient(var(--panel),#170f09);border:1px solid var(--line);border-radius:14px;padding:26px 26px 22px;box-shadow:0 30px 80px #000}
+.mbox h3{margin:0 0 12px;font:700 24px Cinzel,serif;color:var(--gold)}
+.mbox ol{padding-left:20px;margin:0 0 16px;display:grid;gap:12px}
+.mbox li{color:var(--ink)}.mbox li small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.mbox a{color:var(--gold)}
+.mbox .bml{display:inline-flex;align-items:center;margin-top:8px;text-decoration:none;cursor:grab;color:#2a1808}
+.mbox textarea{width:100%;height:110px;margin-top:10px;border-radius:10px;border:1px solid var(--line);background:#120c08;padding:10px;font:13px ui-monospace,monospace}
+.mbox .x{position:absolute;top:12px;right:12px}
+.msg{margin:12px 0 0;font-size:14px;color:var(--mute)}.msg.ok{color:#9fe0a8}.msg.err{color:#ff9a90}
+</style>
+<section class="tray hidden v-shelf" id="tray" aria-label="Mazos nuevos de Moxfield"></section>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <button class="x" type="button" id="mclose" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <h3 id="mt">Actualizar con el marcador</h3>
+  <ol>
+    <li>Arrastra este botón a tu barra de marcadores (solo la primera vez).<br><a class="btn gold bml" id="bml" href="#">Moxfield → Library</a><small>Si no ves la barra: Ctrl+Shift+B (Cmd+Shift+B en Mac).</small></li>
+    <li>Abre Moxfield desde uno de estos links y haz click en el marcador. Al final aprieta <b>Copiar</b>.<br>
+      <a class="btn" id="moxlink" href="https://moxfield.com/users/Sliderz" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;display:inline-flex;align-items:center">Mazos + precios (~30 s)</a>
+      <a class="btn" id="pxlink" href="https://moxfield.com/users/Sliderz" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;display:inline-flex;align-items:center">Solo precios Card Kingdom (~5 s)</a></li>
+    <li>Vuelve aquí y aprieta:</li>
+  </ol>
+  <button class="btn gold" type="button" id="paste">Pegar y actualizar</button>
+  <div id="pbox" hidden><textarea id="pta" placeholder="Pega aquí lo que copió el marcador (Ctrl+V)"></textarea><button class="btn" type="button" id="apply" style="margin-top:8px">Aplicar</button></div>
+  <p class="msg" id="mmsg" aria-live="polite"></p>
+</div></div>
+<main id="shelf" class="v-shelf" aria-label="Repisa de mazos"></main>
+
+<style>
+.drawer{margin:-6px 0 60px;border-radius:12px;background:linear-gradient(var(--panel),#170f09);border:1px solid var(--line);
+box-shadow:0 30px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,170,.08);overflow:hidden;animation:drop .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes drop{from{clip-path:inset(0 0 100% 0);transform:translateY(-14px);opacity:.4}to{clip-path:inset(0 0 0 0);transform:none;opacity:1}}
+.dh{position:relative;padding:24px clamp(16px,3vw,32px);display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;overflow:hidden}
+.dh .bg{position:absolute;inset:0;background-size:cover;background-position:50% 30%;opacity:.35;filter:blur(2px) saturate(1.2)}
+.dh .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--panel) 25%,rgba(33,23,15,.4))}
+.dh>*{position:relative}
+.dh h2{margin:0;font:700 clamp(24px,3.4vw,34px)/1.08 Cinzel,serif;color:var(--gold);text-wrap:balance}
+.meta{color:var(--mute);font-size:14px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--ink);background:rgba(0,0,0,.3);white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts a{text-decoration:none;display:inline-flex;align-items:center}
+.db{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;border-top:1px solid var(--line)}
+.list{padding:20px clamp(16px,3vw,32px);columns:3 210px;column-gap:28px}
+.sec{break-inside:avoid;margin-bottom:18px}
+.sec h3{margin:0 0 6px;font:600 14px/1.2 Cinzel,serif;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:4px;display:flex;justify-content:space-between}
+.sec h3 small{color:var(--mute);font:500 12px Inter,sans-serif}
+.sec ul{list-style:none;margin:0;padding:0}
+.cr{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:6px;cursor:pointer;font-size:14.5px;line-height:1.3;user-select:none}
+.cr:hover{background:rgba(255,255,255,.05)}
+.cr .q{width:20px;text-align:right;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
+.cr .n{flex:1}
+.tg{width:22px;height:22px;flex:none;opacity:0;color:var(--mute);transition:opacity .15s,color .15s,transform .2s}
+.cr:hover .tg{opacity:.7}
+.cr.t{color:#ffb0a8;background:rgba(255,75,62,.10)}
+.cr.t .tg{opacity:1;color:var(--red);transform:rotate(45deg)}
+.cr.t .n{font-weight:600}
+.side{padding:20px;border-left:1px solid var(--line);background:rgba(0,0,0,.18)}
+.side h4{margin:0 0 4px;font:600 15px Cinzel,serif;color:var(--gold);display:flex;align-items:center;gap:8px}
+.side p.hint{margin:0 0 12px;color:var(--mute);font-size:13px}
+.side section+section{margin-top:22px}
+.mira li,.wl li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:14px}
+.mira ul,.wl ul{list-style:none;padding:0;margin:0}
+.mira li{border-left:3px solid var(--red)}
+.wl li{border-left:3px solid var(--gold);flex-wrap:wrap}
+.wl li .nm,.mira li .nm{flex:1;cursor:default}
+.px{flex:none;font:600 13px Inter,sans-serif;color:#9fe0a8;text-decoration:none;white-space:nowrap}
+.px span{font-weight:500;color:var(--mute);font-size:11px}
+a.px:hover{text-decoration:underline}
+.px.none{color:var(--mute);font-weight:400;font-size:11.5px;font-style:italic}
+.px.tcg{color:#e3c98e}
+.tot{margin-left:auto;font:600 13px Inter,sans-serif;color:#9fe0a8}
+.wl select{width:100%;height:34px;border-radius:8px;border:1px solid var(--line);background:#120c08;font-size:13px;padding:0 8px}
+.x{width:28px;height:28px;border-radius:50%;border:0;background:none;cursor:pointer;color:var(--mute);display:grid;place-items:center;flex:none}
+.x:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.add{display:flex;gap:6px;margin-bottom:10px}
+.add input{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:#120c08;padding:0 12px;font-size:16px}
+.add .btn{border-radius:10px}
+.none{color:var(--mute);font-size:13px;font-style:italic}
+@media(max-width:820px){.db{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}}
+#peek{position:fixed;z-index:50;width:230px;aspect-ratio:63/88;border-radius:11px;pointer-events:none;box-shadow:0 18px 40px rgba(0,0,0,.7);opacity:0;transition:opacity .12s;background:#111}
+#peek.on{opacity:1}
+@media(hover:none){#peek{display:none}}
+</style>
+<img id="peek" alt="">
+
+<style>
+.crypt{max-width:1240px;margin:20px auto 70px;padding:0 max(3vw,12px)}
+.crypt details{border:1px solid #3a2e26;border-radius:12px;background:linear-gradient(#1a1512,#110d0a);overflow:hidden}
+.crypt summary{list-style:none;cursor:pointer;padding:18px 22px;display:flex;align-items:center;gap:14px;color:#a8998a}
+.crypt summary::-webkit-details-marker{display:none}
+.crypt summary b{font:700 20px Cinzel,serif;color:#cbbba8}
+.crypt summary .chev{margin-left:auto;transition:transform .3s}
+.crypt details[open] .chev{transform:rotate(180deg)}
+.crypt .note{margin:0;padding:0 22px 6px;color:#8d7f72;font-size:14px}
+.ghosts{display:flex;flex-wrap:wrap;gap:22px 18px;justify-content:center;padding:26px 18px 30px}
+.ghost{width:118px;text-decoration:none;color:#9c8f82;text-align:center;font-size:12px;line-height:1.25}
+.gbox{position:relative;height:150px;border-radius:5px;overflow:hidden;background:linear-gradient(#3a332d,#211c18);filter:grayscale(.92) brightness(.62) sepia(.15);
+box-shadow:0 8px 14px rgba(0,0,0,.5);transition:filter .4s,transform .4s;margin-bottom:8px}
+.gbox img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.gbox .gl{position:absolute;left:0;right:0;top:0;padding:6px;font:700 10.5px/1.15 Cinzel,serif;color:#eee;background:rgba(0,0,0,.6);text-align:center}
+.ghost:hover .gbox{filter:grayscale(.35) brightness(.85);transform:translateY(-4px)}
+.ghost button.gbtn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;color:inherit;font:inherit;text-align:center}
+.gbox .gh{position:absolute;inset:auto 0 0;padding:7px 4px;font:600 11px Inter,sans-serif;color:#2a1808;background:var(--gold);opacity:0;transform:translateY(100%);transition:.25s}
+.ghost:hover .gbox .gh,.ghost button:focus-visible .gbox .gh{opacity:1;transform:none}
+.ghost .mx{display:inline-block;margin-top:4px;color:#8d7f72;font-size:11.5px}
+footer{text-align:center;color:#7d6e60;font-size:13px;padding:0 16px 40px}
+</style>
+<div class="crypt v-shelf">
+  <details id="crypt">
+    <summary>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 21V10a6 6 0 0 1 12 0v11M4 21h16M10 13h4M12 11v5"/></svg>
+      <b>Mazos desarmados</b><span id="gcount"></span>
+      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <p class="note">Los que ya no existen en físico. Un recordatorio de los previos; click en uno para devolverlo a la repisa.</p>
+    <div class="ghosts" id="ghosts"></div>
+  </details>
+</div>
+<style>
+.tierw{max-width:1240px;margin:26px auto 60px;padding:0 max(3vw,12px)}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tbar .hint{color:var(--mute);font-size:14px;margin-right:auto}
+.tbar label{display:inline-flex;gap:8px;align-items:center;color:var(--mute);font-size:14px;cursor:pointer}
+.tbar input[type=checkbox]{width:18px;height:18px;accent-color:#c99642}
+.tiers{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#140d08}
+.trow{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;min-height:112px;border-bottom:1px solid #000}
+.tname{position:relative;display:grid;place-items:center;padding:10px;background:var(--tc);color:#1a1008}
+.tname input{width:100%;border:0;background:none;text-align:center;font:900 22px/1.1 Cinzel,serif;color:#1a1008;padding:4px;border-radius:6px}
+.tname input:focus{background:rgba(255,255,255,.35);outline:none}
+.tname .sw{position:absolute;left:6px;bottom:6px;width:20px;height:20px;border-radius:50%;border:2px solid rgba(0,0,0,.4);background:rgba(255,255,255,.4);cursor:pointer;padding:0}
+.tdrop{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-content:flex-start;background:linear-gradient(rgba(255,255,255,.03),transparent)}
+.tdrop.over{background:rgba(232,193,114,.12);box-shadow:inset 0 0 0 2px rgba(232,193,114,.5)}
+.tside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#1b120b}
+.tside button{width:34px;height:30px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:6px;display:grid;place-items:center}
+.tside button:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.tile{position:relative;width:92px;height:96px;border-radius:7px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;flex:none;
+background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.5)}
+.tile img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;pointer-events:none}
+.tile span{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 5px;font:700 10.5px/1.15 Cinzel,serif;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.9));text-shadow:0 1px 2px #000;pointer-events:none}
+.tile.ret{filter:grayscale(.8) brightness(.8)}
+.tile.lift{opacity:.25}
+.drag{position:fixed;z-index:80;pointer-events:none;transform:rotate(-4deg) scale(1.08);box-shadow:0 18px 34px rgba(0,0,0,.7)}
+.ph{width:92px;height:96px;border-radius:7px;border:2px dashed var(--gold);flex:none}
+.pool{margin-top:18px;border:1px dashed var(--line);border-radius:12px;padding:12px}
+.pool h3{margin:0 0 8px;font:700 16px Cinzel,serif;color:var(--gold)}
+.pool .tdrop{min-height:112px;border-radius:8px}
+@media(max-width:600px){.trow{grid-template-columns:86px minmax(0,1fr) 38px}.tname input{font-size:16px}.tile,.ph{width:72px;height:78px}.tile span{font-size:9.5px}}
+.wlm .mbox{width:min(760px,100%)}
+.wlm h4{margin:18px 0 6px;font:700 16px Cinzel,serif;color:var(--gold);display:flex;justify-content:space-between;gap:10px}
+.wlm h4 small{font:500 12.5px Inter,sans-serif;color:var(--mute)}
+.wlm ul{list-style:none;margin:0;padding:0}
+.wlm li{display:flex;justify-content:space-between;gap:12px;padding:5px 8px;border-radius:6px;font-size:14.5px}
+.wlm li:nth-child(odd){background:rgba(255,255,255,.035)}
+.wlm li small{color:var(--mute);font-size:12.5px;text-align:right}
+.wlm .seg{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid var(--line);margin-bottom:6px}
+.wlm .seg button{height:34px;padding:0 14px;border-radius:999px;border:0;background:none;cursor:pointer;color:var(--mute);font-size:13.5px}
+.wlm .seg button[aria-pressed=true]{background:#3a2a1a;color:var(--gold)}
+.wlm .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:4px}
+</style>
+<section class="tierw v-tier" aria-label="Tierlist de mazos">
+  <div class="tbar">
+    <span class="hint">Arrastra cada mazo a su tier. Click en el nombre de un tier para cambiarlo, en el círculo para cambiar el color.</span>
+    <label><input type="checkbox" id="tret"> Incluir desarmados</label>
+    <button class="btn" type="button" id="taddt">+ Tier</button>
+    <button class="btn" type="button" id="tcopy">Copiar como texto</button>
+    <button class="btn" type="button" id="treset">Reiniciar</button>
+  </div>
+  <div class="tiers" id="tiers"></div>
+  <div class="pool"><h3>Sin clasificar</h3><div class="tdrop" id="tpool" data-tier=""></div></div>
+</section>
+<div class="modal wlm" id="wlm" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="wlt">
+  <button class="x" type="button" data-close aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <h3 id="wlt">Todas las wishlists</h3>
+  <div class="top"><div class="seg"><button type="button" data-wv="deck" aria-pressed="true">Por mazo</button><button type="button" data-wv="buy" aria-pressed="false">Lista de compras</button></div>
+    <button class="btn gold" type="button" id="wlcopy">Copiar</button></div>
+  <div id="wlbody"></div>
+</div></div>
+<footer>Las imágenes de cartas vienen de Scryfall y las listas de Moxfield o Archidekt. La mira, las wishlists, la tierlist y dónde va cada mazo se guardan en la base del EDH Tracker y se ven desde cualquier dispositivo.</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const CFG = window.EDH_CONFIG || {};
+const sb = (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) ? window.supabase.createClient(CFG.supabaseUrl.trim().replace(/\/(rest\/v1)?\/?$/, ''), CFG.supabaseKey.trim()) : null;
+const QS = new URLSearchParams(location.search), P = (QS.get('p') || '').trim(), EMBED = QS.has('embed');
+const KEY = 'edh-library-' + P;
+const COL = {W:'#efe1ae',U:'#2f6fc4',B:'#4b3c5e',R:'#c8382c',G:'#2f8a48',C:'#9c968c'};
+const GLOW = {W:'#ffe9a3',U:'#5aa8ff',B:'#b48cff',R:'#ff6a3d',G:'#6fe08a',C:'#d8d2c6'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const img = (n, v) => 'https://api.scryfall.com/cards/named?fuzzy=' + encodeURIComponent(String(n).split(' // ')[0]) + '&format=image&version=' + v;
+const fmtDate = d => { if (!d) return ''; const [y,m,dd] = d.slice(0,10).split('-').map(Number); return new Date(y, m-1, dd).toLocaleDateString('es-CL', {day:'numeric', month:'short', year:'numeric'}); };
+const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const TARGET = '<svg class="tg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>';
+
+const blankS = () => ({t:{}, w:{}, st:{}, tl:null, px:{}, pxAt:''});
+let S = blankS(), LIB = {user:'', src:'moxfield', decks:[], synced:''}, TR = {decks:[], st:{}};
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify({S, LIB})); } catch (e) {} };
+let saveT;
+const save = () => { saveLocal(); if (!sb || !P) return; clearTimeout(saveT);
+  saveT = setTimeout(async () => { const r = await sb.from('library_state').upsert({player: P, state: S, updated_at: new Date().toISOString()}); if (r.error) showToast('No se pudo guardar: ' + r.error.message); }, 700); };
+const saveLib = async () => { saveLocal(); if (!sb || !P) return;
+  const r = await sb.from('libraries').upsert({player: P, moxfield_user: LIB.user, source: LIB.src, decks: LIB.decks, synced_at: LIB.synced || null, updated_at: new Date().toISOString()});
+  if (r.error) showToast('No se pudo guardar la biblioteca: ' + r.error.message); };
+let DECKS = {};
+const SRC = () => LIB.src === 'archidekt' ? 'Archidekt' : 'Moxfield';
+const profUrl = () => LIB.src === 'archidekt' ? 'https://archidekt.com/u/' + encodeURIComponent(LIB.user) : 'https://moxfield.com/users/' + encodeURIComponent(LIB.user);
+const deckUrl = d => d.url || (/^a\d+$/.test(d.id) ? 'https://archidekt.com/decks/' + d.id.slice(1) : 'https://moxfield.com/decks/' + encodeURIComponent(d.id));
+const deckSrc = d => /archidekt/.test(deckUrl(d)) ? 'Archidekt' : 'Moxfield';
+const rebuild = () => { DECKS = {}; for (const d of LIB.decks) DECKS[d.id] = d; cache.clear(); };
+// --- cruce con el tracker: mismo dueño y mismo comandante ---
+const nm = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^the\s+/, '').trim();
+const key1 = s => nm(s).split(',')[0].trim();
+function trOf(d) {
+  if (!d || !TR.decks.length) return null;
+  const ks = new Set((d.cmd || []).map(key1));
+  return TR.decks.find(t => String(t.commander).split(/\s*(?:\/\/?|&|\+)\s*/).some(p => ks.has(key1(p)))) || null;
+}
+const trStats = d => { const t = trOf(d); return t ? Object.assign({id: t.id, retired: t.retired}, TR.st[t.id] || {P: 0, W: 0}) : null; };
+const stOf = id => S.st[id] || autoSt(DECKS[id]);
+function autoSt(d) { if (!d) return 'new'; const t = trOf(d); if (t && t.retired) return 'retired'; return prep(d).count >= 99 ? 'shelf' : 'new'; }
+
+const cache = new Map();
+function prep(d) {
+  if (cache.has(d.id)) return cache.get(d.id);
+  const sec = d.sec || [];
+  const main = sec.filter(s => s[0] !== 'Sideboard' && s[0] !== 'Commander');
+  const count = sec.filter(s => s[0] !== 'Sideboard').reduce((a, s) => a + s[1].reduce((b, c) => b + c[0], 0), 0);
+  const pool = main.filter(s => s[0] !== 'Lands').flatMap(s => s[1].map(c => c[1]));
+  let h = 0; for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const picks = [...d.cmd];
+  let guard = 0;
+  while (picks.length < 3 && pool.length && guard++ < 50) { const c = pool[(h = (h * 1103515245 + 12345) >>> 0) % pool.length]; if (!picks.includes(c)) picks.push(c); }
+  while (picks.length < 3) picks.push(picks[0]);
+  let ci = (Array.isArray(d.ci) ? d.ci.join('') : (d.ci || 'C')).split('').filter(c => COL[c]);
+  if (!ci.length) ci = ['C'];
+  const names = new Set(sec.flatMap(s => s[1].map(c => c[1])));
+  const p = {...d, sec, count, names, picks: [picks[1], picks[0], picks[2]], c1: COL[ci[0]], c2: COL[ci[ci.length-1]], glow: GLOW[ci[0]], ci};
+  cache.set(d.id, p); return p;
+}
+rebuild();
+const T = id => (S.t[id] ||= []);
+const Wl = id => (S.w[id] ||= []);
+const PX = n => (S.px || {})[String(n).toLowerCase()];
+const money = v => '$' + v.toFixed(2);
+const pxHTML = n => { const x = PX(n), k = esc(String(n).toLowerCase());
+  if (!x) return `<small class="px none" data-pxk="${k}">${pxQ.has(String(n).toLowerCase()) ? 'buscando precio…' : 'sin precio aún'}</small>`;
+  if (!x.p) return `<small class="px none" data-pxk="${k}">sin precio</small>`;
+  if (x.src === 'tcg') return `<a class="px tcg" data-pxk="${k}" href="${esc(x.u)}" target="_blank" rel="noopener" title="Precio de referencia TCGplayer (Scryfall), versión más barata: ${esc(x.sn)}. Actualiza precios para ver Card Kingdom.">${money(x.p)} <span>TCG</span></a>`;
+  return `<a class="px" data-pxk="${k}" href="${esc(x.u || 'https://www.cardkingdom.com/catalog/search?filter%5Bname%5D=' + encodeURIComponent(n))}" target="_blank" rel="noopener" title="Card Kingdom NM, versión más barata: ${esc(x.sn)}">${money(x.p)} <span>CK · ${esc(x.s)}</span></a>`; };
+const wlTotal = arr => arr.reduce((a, w) => a + ((PX(w.n) || {}).p || 0), 0);
+const pxQ = new Set(); let pxBusy = false, moxDirect = null;
+const fetchJ = async (u, ms = 6000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, {signal: c.signal}); if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; } return await r.json(); } finally { clearTimeout(t); } };
+async function lookupPrice(n) {
+  const k = n.toLowerCase(), q = encodeURIComponent('!"' + n + '" unique:prints');
+  if (sb && moxDirect !== false) {
+    try {
+      const {data, error} = await sb.functions.invoke('moxfield', {body: {action: 'prices', cards: [n]}});
+      if (error || !data || data.error) throw new Error((data && data.error) || (error && error.message) || 'sin respuesta');
+      moxDirect = true;
+      const best = (data.px || {})[k];
+      if (best && best.p) { (S.px ||= {})[k] = Object.assign(best, {n, src: 'ck', at: new Date().toISOString()}); return; }
+    } catch (err) { if (moxDirect !== true) moxDirect = false; }
+  }
+  try {
+    const j = await fetchJ('https://api.scryfall.com/cards/search?q=' + encodeURIComponent('!"' + n + '" unique:prints -is:digital') + '&order=usd&dir=asc');
+    const c = (j.data || []).find(c => c.prices && c.prices.usd);
+    const old = (S.px || {})[k];
+    if (old && old.src !== 'tcg' && old.p) return;
+    (S.px ||= {})[k] = c ? {n, p: +c.prices.usd, s: String(c.set || '').toUpperCase(), sn: c.set_name || '', u: (c.purchase_uris && c.purchase_uris.tcgplayer) || c.scryfall_uri, src: 'tcg', at: new Date().toISOString()} : {n, p: 0, src: 'tcg', at: new Date().toISOString()};
+  } catch (err) { if (err.status === 404) (S.px ||= {})[k] = {n, p: 0, src: 'tcg', at: new Date().toISOString()}; }
+}
+function refreshPx(n) {
+  const k = String(n).toLowerCase();
+  document.querySelectorAll(`[data-pxk="${CSS.escape(k)}"]`).forEach(el => { el.outerHTML = pxHTML(n); });
+  document.querySelectorAll('[data-tot]').forEach(el => { const t = wlTotal(Wl(el.dataset.tot)); el.textContent = t ? money(t) : ''; });
+}
+function queuePx(n) { pxQ.add(n.toLowerCase()); refreshPx(n); if (!pxBusy) runPx(); }
+async function runPx() {
+  pxBusy = true;
+  while (pxQ.size) {
+    const k = pxQ.values().next().value;
+    const n = (Object.values(S.w).flat().find(w => w.n.toLowerCase() === k) || {n: k}).n;
+    await lookupPrice(n); pxQ.delete(k); save(); refreshPx(n);
+    if (!wlm.hidden) renderWL();
+    await new Promise(r => setTimeout(r, 120));
+  }
+  pxBusy = false;
+}
+const byUpd = (a, b) => (b.upd || '').localeCompare(a.upd || '');
+
+const shelf = document.getElementById('shelf');
+const q = document.getElementById('q');
+let openId = null, cols = 0;
+
+function visible() {
+  const term = q.value.trim().toLowerCase();
+  return Object.values(DECKS).filter(d => stOf(d.id) === 'shelf').sort(byUpd).map(prep).filter(d => !term ||
+    d.name.toLowerCase().includes(term) || d.cmd.join(' ').toLowerCase().includes(term) ||
+    d.sec.some(s => s[1].some(c => c[1].toLowerCase().includes(term))));
+}
+
+function boxHTML(d) {
+  const t = T(d.id).length, w = Wl(d.id).length;
+  const term = q.value.trim().toLowerCase();
+  const hit = term && !d.name.toLowerCase().includes(term) && !d.cmd.join(' ').toLowerCase().includes(term)
+    ? d.sec.flatMap(s => s[1]).find(c => c[1].toLowerCase().includes(term)) : null;
+  return `<div class="slot" data-id="${esc(d.id)}" style="--c1:${d.c1};--c2:${d.c2};--glow:${d.glow}">
+    <button class="box${openId === d.id ? ' open' : ''}" type="button" aria-expanded="${openId === d.id}" aria-label="${esc(d.name)}: ver lista">
+      <div class="inner"></div>
+      <div class="cards">${d.picks.map((c, i) => `<div class="card k${i}"><img loading="lazy" alt="" src="${esc(img(c, 'normal'))}" onerror="this.remove()"></div>`).join('')}</div>
+      <div class="front"><img alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()">
+        <div class="pips">${d.ci.map(c => `<span class="pip" style="background:${COL[c]}"></span>`).join('')}</div>
+        <div class="cmd">${d.cmd.map(esc).join(' &amp; ')}</div></div>
+      <div class="lid"><span>${esc(d.name)}</span></div>
+    </button>
+    <div class="tagline">${hit ? `contiene <i>${esc(hit[1])}</i>` : (() => { const ts = trStats(d); return ts && ts.P ? `${ts.P} partidas · ${Math.round(ts.W / ts.P * 100)}% WR` : `${d.count ? d.count + ' cartas' : 'lista pendiente'}${d.br ? ' · Bracket ' + esc(String(d.br).replace('B', '')) : ''}`; })()}${t ? ` · <b>${t} en la mira</b>` : ''}${w ? ` · <i>${w} wish</i>` : ''}</div>
+  </div>`;
+}
+
+function drawerHTML(d) {
+  const tg = T(d.id), wl = Wl(d.id);
+  const secs = d.sec.map(([name, cards]) => `<div class="sec"><h3>${esc(name === 'Sideboard' ? 'Sideboard / considerando' : name)}<small>${cards.reduce((a, c) => a + c[0], 0)}</small></h3><ul>${
+    cards.map(([n, c]) => `<li class="cr${tg.includes(c) ? ' t' : ''}" data-card="${esc(c)}" title="Click: marcar / desmarcar en la mira"><span class="q">${n}</span><span class="n">${esc(c)}</span>${TARGET}</li>`).join('')}</ul></div>`).join('');
+  return `<section class="drawer" id="drawer" data-id="${esc(d.id)}" aria-label="Lista de ${esc(d.name)}">
+    <div class="dh"><div class="bg" style="background-image:url('${esc(img(d.cmd[0], 'art_crop'))}')"></div>
+      <div><h2>${esc(d.name)}</h2>
+        <div class="meta"><span>${d.cmd.map(esc).join(' &amp; ')}</span><span class="chip">${d.count} cartas</span>${d.br ? `<span class="chip">Bracket ${esc(String(d.br).replace('B', ''))}</span>` : ''}<span>Actualizado ${fmtDate(d.upd)}</span>${(() => { const ts = trStats(d); return ts ? `<span class="chip">Tracker: ${ts.P} partidas · ${ts.W} victorias${ts.P ? ' · ' + Math.round(ts.W / ts.P * 100) + '% WR' : ''}</span>` : ''; })()}</div></div>
+      <div class="acts"><a class="btn" href="${esc(deckUrl(d))}" target="_blank" rel="noopener">Abrir en ${deckSrc(d)}</a>
+        <button class="btn" type="button" data-act="retire">Mover a desarmados</button>
+        <button class="btn gold" type="button" data-act="close">Guardar en la repisa</button></div></div>
+    <div class="db"><div class="list">${secs || `<p class="none" style="font-size:15px">Este mazo volvió desde los desarmados y todavía no tengo su lista. Aprieta “Actualizar mazos” para traerla.</p>`}</div>
+      <aside class="side">
+        <section class="mira"><h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>En la mira (${tg.length})</h4>
+          <p class="hint">Cartas que podrían salir. Click en cualquier carta de la lista para marcarla.</p>
+          ${tg.length ? `<ul>${tg.map(c => `<li><span class="nm" data-peek="${esc(c)}">${esc(c)}${d.names.has(c) ? '' : ' <small style="color:var(--mute)">· ya salió del mazo</small>'}</span><button class="x" type="button" data-untarget="${esc(c)}" aria-label="Quitar ${esc(c)} de la mira">${X}</button></li>`).join('')}</ul>` : '<p class="none">Nada en la mira todavía.</p>'}
+        </section>
+        <section class="wl"><h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Wishlist (${wl.length})<span class="tot" data-tot="${esc(d.id)}">${wlTotal(wl) ? money(wlTotal(wl)) : ''}</span></h4>
+          <p class="hint">Cartas para optimizar el mazo. Puedes indicar por cuál entraría.</p>
+          <form class="add" data-act="add"><input name="card" list="ac" autocomplete="off" placeholder="Nombre de la carta" aria-label="Agregar carta a la wishlist"><button class="btn" type="submit">Agregar</button></form>
+          ${wl.length ? `<ul>${wl.map((w, i) => `<li><span class="nm" data-peek="${esc(w.n)}">${esc(w.n)}${d.names.has(w.n) ? ' <small style="color:#9fe0a8">· ya está en el mazo</small>' : ''}</span>${pxHTML(w.n)}<button class="x" type="button" data-unwish="${i}" aria-label="Quitar ${esc(w.n)}">${X}</button>
+            <select data-swap="${i}" aria-label="Entra por"><option value="">Entra por… (sin definir)</option>${tg.concat(w.o && !tg.includes(w.o) ? [w.o] : []).map(c => `<option${w.o === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></li>`).join('')}</ul>` : '<p class="none">Wishlist vacía.</p>'}
+        </section>
+      </aside></div></section>`;
+}
+
+function render() {
+  const W = shelf.clientWidth, bw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w'));
+  const gap = W < 600 ? 18 : 28;
+  cols = Math.max(1, Math.floor((W - 30 + gap) / (bw + 11 + gap)));
+  const v = visible();
+  if (openId && !v.some(d => d.id === openId)) openId = null;
+  if (!v.length) { shelf.innerHTML = '<p class="empty">Ningún mazo coincide con la búsqueda.</p>'; return; }
+  let out = '';
+  for (let i = 0; i < v.length; i += cols) {
+    const row = v.slice(i, i + cols);
+    out += `<div class="row">${row.map(boxHTML).join('')}</div>`;
+    const o = row.find(d => d.id === openId);
+    if (o) out += drawerHTML(o);
+  }
+  shelf.innerHTML = out;
+}
+
+function renderCrypt() {
+  const all = Object.values(DECKS).filter(d => stOf(d.id) === 'retired').sort(byUpd);
+  document.getElementById('gcount').textContent = '(' + all.length + ')';
+  document.getElementById('ghosts').innerHTML = all.map(d => `<div class="ghost">
+    <button class="gbtn" type="button" data-move="${esc(d.id)}" data-to="shelf" title="Pasar ${esc(d.name)} a armados">
+      <div class="gbox"><img loading="lazy" alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()"><div class="gl">${esc(d.name)}</div><div class="gh">Pasar a armados</div></div>
+      ${esc(d.cmd.join(' & '))}<br>${fmtDate(d.upd)}</button>
+    <a class="mx" href="${esc(deckUrl(d))}" target="_blank" rel="noopener">ver en ${deckSrc(d)}</a></div>`).join('');
+}
+
+function renderTray() {
+  const tray = document.getElementById('tray');
+  const nw = Object.values(DECKS).filter(d => stOf(d.id) === 'new').sort(byUpd).map(prep);
+  const hid = Object.values(DECKS).filter(d => stOf(d.id) === 'hidden').sort(byUpd);
+  tray.classList.toggle('hidden', !nw.length && !hid.length);
+  tray.innerHTML = `<div class="in">${nw.length ? `<h3>Mazos nuevos (${nw.length})<button class="btn" type="button" data-hideall>Ocultar todos</button></h3>
+    <p>Mazos que aparecieron en la última actualización. Decide dónde va cada uno; los tests y WIPs puedes ocultarlos.</p>
+    <div class="nl">${nw.map(d => `<div class="nd"><b>${esc(d.name)}</b><small>${esc(d.cmd.join(' & ') || 'Sin comandante')} · ${d.count} cartas · ${fmtDate(d.upd)}</small>
+      <div class="r"><button class="btn gold" type="button" data-move="${esc(d.id)}" data-to="shelf">A la repisa</button><button class="btn" type="button" data-move="${esc(d.id)}" data-to="retired">Desarmado</button><button class="btn" type="button" data-move="${esc(d.id)}" data-to="hidden">Ocultar</button></div></div>`).join('')}</div>` : ''}
+    ${hid.length ? `<details class="hid"><summary>Ocultos (${hid.length})</summary>${hid.map(d => `<button type="button" data-move="${esc(d.id)}" data-to="new" title="Volver a la bandeja">${esc(d.name)}</button>`).join('')}</details>` : ''}</div>`;
+}
+const renderAll = () => { render(); renderCrypt(); renderTray(); if (typeof renderTier === 'function') renderTier(); };
+const toast = document.getElementById('toast'); let tT, undoFn = null;
+function showToast(text, undo) { document.getElementById('ttext').textContent = text; undoFn = undo; document.getElementById('tundo').hidden = !undo;
+  toast.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => toast.classList.remove('on'), 5000); }
+document.getElementById('tundo').addEventListener('click', () => { if (undoFn) undoFn(); toast.classList.remove('on'); });
+const LBL = {shelf: 'volvió a la repisa', retired: 'pasó a desarmados', hidden: 'quedó oculto', new: 'volvió a la bandeja'};
+function moveDeck(id, to) {
+  const had = Object.prototype.hasOwnProperty.call(S.st, id), prev = S.st[id];
+  S.st[id] = to; save(); renderAll(); stamp();
+  showToast(`${DECKS[id]?.name || 'Mazo'} ${LBL[to] || ''}`, () => { if (had) S.st[id] = prev; else delete S.st[id]; save(); renderAll(); stamp(); });
+}
+
+function rerenderDrawer() {
+  const dr = document.getElementById('drawer'); if (!dr) return render();
+  const d = prep(DECKS[dr.dataset.id]), y = window.scrollY;
+  const tmp = document.createElement('div'); tmp.innerHTML = drawerHTML(d);
+  const nd = tmp.firstElementChild; nd.style.animation = 'none'; dr.replaceWith(nd);
+  const slot = shelf.querySelector(`.slot[data-id="${CSS.escape(d.id)}"]`);
+  if (slot) slot.outerHTML = boxHTML(d);
+  window.scrollTo(0, y);
+}
+
+shelf.addEventListener('click', e => {
+  const box = e.target.closest('.box');
+  if (box) {
+    const id = box.closest('.slot').dataset.id;
+    openId = openId === id ? null : id; render();
+    if (openId) requestAnimationFrame(() => document.getElementById('drawer')?.scrollIntoView({behavior: 'smooth', block: 'nearest'}));
+    return;
+  }
+  const dr = e.target.closest('.drawer'); if (!dr) return;
+  const id = dr.dataset.id, act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'close') { openId = null; render(); return; }
+  if (act === 'retire') { openId = null; moveDeck(id, 'retired'); return; }
+  const cr = e.target.closest('.cr');
+  if (cr) { const c = cr.dataset.card, t = T(id); t.includes(c) ? t.splice(t.indexOf(c), 1) : t.push(c); save(); rerenderDrawer(); return; }
+  const ut = e.target.closest('[data-untarget]');
+  if (ut) { const t = T(id); t.splice(t.indexOf(ut.dataset.untarget), 1); save(); rerenderDrawer(); return; }
+  const uw = e.target.closest('[data-unwish]');
+  if (uw) { Wl(id).splice(+uw.dataset.unwish, 1); save(); rerenderDrawer(); }
+});
+shelf.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, id = f.closest('.drawer').dataset.id, n = f.card.value.trim();
+  if (!n) return;
+  if (!Wl(id).some(w => w.n.toLowerCase() === n.toLowerCase())) { Wl(id).push({n, o: ''}); if (!PX(n) || PX(n).src === 'tcg') queuePx(n); }
+  save(); rerenderDrawer();
+  document.querySelector('#drawer .add input')?.focus();
+});
+shelf.addEventListener('change', e => {
+  const s = e.target.closest('[data-swap]'); if (!s) return;
+  Wl(s.closest('.drawer').dataset.id)[+s.dataset.swap].o = s.value; save();
+});
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-move]');
+  if (m) { moveDeck(m.dataset.move, m.dataset.to); return; }
+  if (e.target.closest('[data-hideall]')) { for (const d of Object.values(DECKS)) if (stOf(d.id) === 'new') S.st[d.id] = 'hidden'; save(); renderAll(); }
+});
+
+// Scryfall autocomplete for the wishlist
+const dl = document.createElement('datalist'); dl.id = 'ac'; document.body.appendChild(dl);
+let acT;
+shelf.addEventListener('input', e => {
+  if (!e.target.matches('.add input')) return;
+  clearTimeout(acT); const v = e.target.value.trim(); if (v.length < 3) return;
+  acT = setTimeout(async () => {
+    try { const r = await fetch('https://api.scryfall.com/cards/autocomplete?q=' + encodeURIComponent(v)); const j = await r.json();
+      dl.innerHTML = (j.data || []).slice(0, 12).map(n => `<option value="${esc(n)}">`).join(''); } catch (err) {}
+  }, 220);
+});
+
+// card preview on hover
+const peek = document.getElementById('peek');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('.cr,[data-peek]');
+  if (!el) { peek.classList.remove('on'); peek.dataset.want = ''; return; }
+  const n = el.dataset.card || el.dataset.peek, src = img(n, 'normal');
+  if (peek.dataset.src !== src) { peek.dataset.src = src; peek.classList.remove('on'); peek.src = src; }
+  else if (peek.complete && peek.naturalWidth) peek.classList.add('on');
+  peek.dataset.want = '1';
+});
+document.addEventListener('mousemove', e => {
+  if (!peek.classList.contains('on')) return;
+  const x = e.clientX + 24 + 230 > innerWidth ? e.clientX - 254 : e.clientX + 24;
+  const y = Math.min(e.clientY - 60, innerHeight - 330);
+  peek.style.left = x + 'px'; peek.style.top = Math.max(8, y) + 'px';
+});
+peek.onerror = () => peek.classList.remove('on');
+peek.onload = () => { if (peek.dataset.want) peek.classList.add('on'); };
+
+q.addEventListener('input', () => render());
+
+// ---------- Moxfield update ----------
+function moxBookmarklet(archLoad) {
+  (async () => {
+    const onArch = /archidekt\.com$/.test(location.hostname), hu = location.hash.match(/totouser=([^&]*)/), pu = location.pathname.match(onArch ? /^\/u\/([^/]+)/ : /^\/users\/([^/]+)/);
+    const U = hu ? decodeURIComponent(hu[1]) : pu ? decodeURIComponent(pu[1]) : '', A = 'https://api2.moxfield.com';
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(10,6,3,.88);display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;color:#f3eadb';
+    const bx = document.createElement('div');
+    bx.style.cssText = 'background:#21170f;border:1px solid #4a3424;border-radius:14px;padding:26px;width:min(460px,90vw);text-align:center;box-shadow:0 30px 80px #000';
+    ov.appendChild(bx); document.body.appendChild(ov);
+    const e = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const say = t => { bx.innerHTML = '<div style="font-size:20px;font-weight:700;color:#e8c172;margin-bottom:8px">Toto\'s Deck Library</div><div>' + t + '</div>'; };
+    const btn = (t, f, gold) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'margin:16px 6px 0;padding:10px 20px;border-radius:22px;border:1px solid #4a3424;cursor:pointer;font:600 15px system-ui;' + (gold ? 'background:#e8c172;color:#2a1808' : 'background:transparent;color:#f3eadb'); b.onclick = f; bx.appendChild(b); return b; };
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const getJ = async u => { const r = await fetch(u, {credentials: 'include'}); if (!r.ok) throw new Error(r.status + ' en ' + u.replace(A, '')); return r.json(); };
+    const ORDER = ['Commander','Planeswalkers','Creatures','Battles','Sorceries','Instants','Artifacts','Enchantments','Lands','Other','Sideboard'];
+    const cat = tl => /\bLand\b/.test(tl) && !/Creature/.test(tl.split('//')[0]) ? 'Lands' : /Creature/.test(tl) ? 'Creatures' : /Planeswalker/.test(tl) ? 'Planeswalkers' : /Battle/.test(tl) ? 'Battles' : /Sorcery/.test(tl) ? 'Sorceries' : /Instant/.test(tl) ? 'Instants' : /Artifact/.test(tl) ? 'Artifacts' : /Enchantment/.test(tl) ? 'Enchantments' : 'Other';
+    const list = o => !o ? [] : Object.values(o.cards || o).filter(x => x && x.card);
+    try {
+      const pxOnly = /totomode=px/.test(location.hash), out = [], fails = [];
+      if (pxOnly && onArch) throw new Error('los precios se leen en Moxfield: abre el link “Solo precios” de la biblioteca');
+      if (!U && !pxOnly) throw new Error('abre tu perfil (moxfield.com/users/… o archidekt.com/u/…) y vuelve a hacer click en el marcador');
+      if (!pxOnly && onArch) {
+        const r = await archLoad(U, null, (i, n, name) => say('Leyendo mazo ' + i + ' de ' + n + '<br><b>' + e(name) + '</b>'));
+        out.push(...r.decks); fails.push(...r.fails); var all = r.ids.map(id => ({publicId: id}));
+      } else if (!pxOnly) {
+      say('Leyendo tu lista de mazos…');
+      var all = []; let p = 1, tp = 1, useSearch = true;
+      do {
+        let j;
+        try { j = useSearch ? await getJ(A + '/v2/decks/search?pageNumber=' + p + '&pageSize=100&sortType=updated&sortDirection=descending&authorUserNames=' + U)
+                            : await getJ(A + '/v2/users/' + U + '/decks?pageNumber=' + p + '&pageSize=100&sortType=updated&sortDirection=descending'); }
+        catch (err) { if (useSearch && p === 1) { useSearch = false; continue; } throw err; }
+        all = all.concat(j.data || []); tp = j.totalPages || 1; p++;
+      } while (p <= tp);
+      if (!all.length) throw new Error('no encontré mazos públicos de ' + U);
+      for (let i = 0; i < all.length; i++) {
+        const s = all[i];
+        say('Leyendo mazo ' + (i + 1) + ' de ' + all.length + '<br><b>' + e(s.name) + '</b>');
+        try {
+          let d = await getJ(A + '/v3/decks/all/' + s.publicId), B = d.boards;
+          if (!B) { d = await getJ(A + '/v2/decks/all/' + s.publicId); B = {mainboard: d.mainboard, commanders: d.commanders, sideboard: d.sideboard, companions: d.companions}; }
+          const groups = {};
+          const add = (k, x) => (groups[k] ||= []).push([x.quantity || 1, x.card.name]);
+          const cmds = list(B.commanders);
+          cmds.forEach(x => add('Commander', x));
+          list(B.companions).forEach(x => add('Commander', x));
+          list(B.mainboard).forEach(x => add(cat(x.card.type_line || x.card.type || ''), x));
+          list(B.sideboard).forEach(x => add('Sideboard', x));
+          const sec = ORDER.filter(k => groups[k]).map(k => [k, groups[k].sort((a, b) => a[1].localeCompare(b[1]))]);
+          let ci = s.colorIdentity || d.colorIdentity || [];
+          if (!ci.length) cmds.forEach(x => (x.card.color_identity || x.card.colorIdentity || []).forEach(c => ci.includes(c) || ci.push(c)));
+          ci = 'WUBRG'.split('').filter(c => ci.includes(c)).join('') || 'C';
+          const br = [s.bracket, d.bracket, s.userBracket, d.userBracket, s.autoBracket, d.autoBracket].find(v => typeof v === 'number' && v > 0);
+          out.push({name: s.name, id: s.publicId, cmd: cmds.map(x => x.card.name), br: br ? 'B' + br : '', upd: String(s.lastUpdatedAtUtc || d.lastUpdatedAtUtc || '').slice(0, 10), u: String(s.lastUpdatedAtUtc || d.lastUpdatedAtUtc || ''), ci, fmt: s.format || d.format || '', sec});
+        } catch (err) { fails.push(s.name); }
+        await wait(250);
+      }
+      }
+      let wl = [];
+      try { const m = location.hash.match(/totowl=([^&]*)/); if (m && !onArch) wl = JSON.parse(decodeURIComponent(m[1])); } catch (err) {}
+      const px = {};
+      for (let i = 0; i < wl.length; i++) {
+        const n = wl[i];
+        say('Precios Card Kingdom ' + (i + 1) + ' de ' + wl.length + '<br><b>' + e(n) + '</b>');
+        try {
+          let best = null, pg = 1, more = true;
+          while (more && pg <= 6) {
+            const j = await getJ(A + '/v2/cards/search?q=' + encodeURIComponent('!"' + n + '" unique:prints') + '&page=' + pg);
+            for (const c of j.data || []) {
+              const v = c.prices && +c.prices.ck;
+              if (!c.digital && v > 0 && (!best || v < best.p)) best = {p: v, s: String(c.set || '').toUpperCase(), sn: c.set_name || '', u: c.cardKingdomUrl ? 'https://www.cardkingdom.com/' + String(c.cardKingdomUrl).replace(/^\//, '') : ''};
+            }
+            more = !!j.hasMore; pg++; await wait(150);
+          }
+          px[n.toLowerCase()] = best ? Object.assign({n}, best) : {n, p: 0};
+        } catch (err) { px[n.toLowerCase()] = {n, p: 0}; }
+      }
+      const txt = 'TOTOLIB1' + JSON.stringify({at: new Date().toISOString(), user: U, decks: out, ids: pxOnly ? null : all.map(x => x.publicId), px, pxN: wl.length});
+      if (pxOnly) say('Listo: precios Card Kingdom de <b>' + wl.length + '</b> cartas.<br>Aprieta Copiar y vuelve a la Library.'); else say('Listo: leí <b>' + out.length + '</b> mazos' + (fails.length ? ' (no pude leer ' + fails.length + ': ' + e(fails.join(', ')) + ')' : '') + (wl.length ? ' y los precios de <b>' + wl.length + '</b> cartas de tus wishlists' : (onArch ? '' : '<br><small>Sin precios: para traerlos, abre Moxfield desde el link de la Library.</small>')) + '.<br>Aprieta Copiar y vuelve a la Library.');
+      const c = btn('Copiar', async () => {
+        try { await navigator.clipboard.writeText(txt); }
+        catch (err) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+        c.textContent = 'Copiado ✓';
+      }, true);
+      btn('Cerrar', () => ov.remove());
+    } catch (err) { say('No pude leer Moxfield: ' + e(err.message) + '<br><small>Revisa que estés en moxfield.com y vuelve a intentar.</small>'); btn('Cerrar', () => ov.remove()); }
+  })();
+}
+const bml = document.getElementById('bml');
+bml.href = 'javascript:' + encodeURIComponent('(' + moxBookmarklet.toString() + ')(' + archLoad.toString() + ')');
+bml.addEventListener('click', e => { e.preventDefault(); msg('Ese botón se arrastra a la barra de marcadores; se usa estando en Moxfield.', ''); });
+
+const modal = document.getElementById('modal'), mmsg = document.getElementById('mmsg'), pbox = document.getElementById('pbox'), pta = document.getElementById('pta');
+const msg = (t, k) => { mmsg.textContent = t; mmsg.className = 'msg' + (k ? ' ' + k : ''); };
+async function archLoad(user, known, say) {
+  const A = 'https://archidekt.com/api';
+  const getJ = async u => { const r = await fetch(u); if (!r.ok) throw new Error('Archidekt respondió ' + r.status); return r.json(); };
+  const CI = {White: 'W', Blue: 'U', Black: 'B', Red: 'R', Green: 'G'};
+  const ORDER = ['Commander','Planeswalkers','Creatures','Battles','Sorceries','Instants','Artifacts','Enchantments','Lands','Other','Sideboard'];
+  const cat = tl => /\bLand\b/.test(tl) && !/Creature/.test(tl) ? 'Lands' : /Creature/.test(tl) ? 'Creatures' : /Planeswalker/.test(tl) ? 'Planeswalkers' : /Battle/.test(tl) ? 'Battles' : /Sorcery/.test(tl) ? 'Sorceries' : /Instant/.test(tl) ? 'Instants' : /Artifact/.test(tl) ? 'Artifacts' : /Enchantment/.test(tl) ? 'Enchantments' : 'Other';
+  let all = [], url = A + '/decks/v3/?ownerUsername=' + encodeURIComponent(user) + '&pageSize=50';
+  while (url && all.length < 600) { const j = await getJ(url); all = all.concat(j.results || []); url = j.next ? String(j.next).replace(/^http:/, 'https:') : null; }
+  if (!all.length) throw new Error('no encontré mazos públicos de ' + user + ' en Archidekt');
+  const todo = all.filter(s => !known || known['a' + s.id] !== s.updatedAt);
+  const out = [], fails = [];
+  for (let i = 0; i < todo.length; i++) {
+    const s = todo[i]; if (say) say(i + 1, todo.length, s.name);
+    try {
+      const d = await getJ(A + '/decks/' + s.id + '/');
+      const incl = {}; for (const c of d.categories || []) incl[c.name] = c.includedInDeck;
+      const groups = {}, cmds = [], ci = new Set();
+      for (const x of d.cards || []) {
+        const oc = x && !x.deletedAt && x.card && x.card.oracleCard; if (!oc) continue;
+        const cats = x.categories || [];
+        let k;
+        if (cats.includes('Commander')) { k = 'Commander'; cmds.push(oc.name); (oc.colorIdentity || []).forEach(c => CI[c] && ci.add(CI[c])); }
+        else if (cats[0] === 'Sideboard' || cats.some(c => incl[c] === false)) k = 'Sideboard';
+        else k = cat([].concat(oc.superTypes || [], oc.types || []).join(' '));
+        (groups[k] ||= []).push([x.quantity || 1, oc.name]);
+      }
+      const sec = ORDER.filter(k => groups[k]).map(k => [k, groups[k].sort((a, b) => a[1].localeCompare(b[1]))]);
+      const br = d.edhBracket || s.edhBracket;
+      out.push({name: s.name, id: 'a' + s.id, url: 'https://archidekt.com/decks/' + s.id, cmd: cmds, br: br ? 'B' + br : '', upd: String(s.updatedAt || '').slice(0, 10), u: s.updatedAt, ci: 'WUBRG'.split('').filter(c => ci.has(c)).join('') || 'C', sec});
+    } catch (e) { fails.push(s.name); }
+    await new Promise(r => setTimeout(r, 120));
+  }
+  return {decks: out, ids: all.map(s => 'a' + s.id), fails};
+}
+function openManual(why) { const names = [...new Set(Object.values(S.w).flat().map(w => w.n))];
+  const u = encodeURIComponent(LIB.user), base = profUrl() + '#totouser=' + u, pxBase = 'https://moxfield.com/#totouser=' + u;
+  const hw = names.length ? '&totowl=' + encodeURIComponent(JSON.stringify(names)) : '';
+  document.getElementById('moxlink').href = base + (LIB.src === 'archidekt' ? '' : hw);
+  document.getElementById('moxlink').textContent = LIB.src === 'archidekt' ? 'Mazos desde Archidekt (~30 s)' : 'Mazos + precios (~30 s)';
+  document.getElementById('pxlink').href = pxBase + hw + '&totomode=px';
+  document.getElementById('pxlink').classList.toggle('hidden', !names.length); modal.hidden = false; msg(why || '', why ? 'err' : ''); pbox.hidden = true; }
+const updBtn = document.getElementById('upd');
+async function syncMox() {
+  if (!LIB.user) return showSetup();
+  if (!sb) return openManual('');
+  updBtn.disabled = true; updBtn.textContent = 'Leyendo ' + SRC() + '…';
+  try {
+    const known = Object.fromEntries(LIB.decks.map(d => [d.id, d.u || '']));
+    let data = null, err = '';
+    try { const r = await sb.functions.invoke('moxfield', {body: {action: 'decks', src: LIB.src, user: LIB.user, known}});
+      if (r.error || !r.data || r.data.error) throw new Error((r.data && r.data.error) || (r.error && r.error.message) || 'sin respuesta'); data = r.data; }
+    catch (e1) { err = e1.message || String(e1);
+      if (LIB.src === 'archidekt') data = await archLoad(LIB.user, known, (i, n) => { updBtn.textContent = `Leyendo ${i} de ${n}…`; }); else throw e1; }
+    showToast(await mergeDecks(data.decks || [], data.ids || null));
+  } catch (e) { openManual('No pude leer ' + SRC() + ' automáticamente (' + (e.message || e) + '). Usa el marcador:'); }
+  finally { updBtn.disabled = false; updBtn.textContent = 'Actualizar mazos'; }
+}
+updBtn.addEventListener('click', syncMox);
+document.getElementById('sub').addEventListener('click', e => { if (e.target.closest('[data-manual]')) openManual(''); if (e.target.closest('[data-chuser]')) showSetup(); });
+async function mergeDecks(list, ids) {
+  let changed = 0, fresh = 0;
+  const map = Object.fromEntries(LIB.decks.map(d => [d.id, d]));
+  for (const d of list) { if (!d || !d.id || !Array.isArray(d.sec)) continue; const old = map[d.id];
+    if (!old) fresh++; else if (old.u !== d.u || old.upd !== d.upd) changed++; map[d.id] = d; }
+  let gone = 0;
+  if (ids) { const keep = new Set(ids); for (const id of Object.keys(map)) if (!keep.has(id) && stOf(id) !== 'retired') { delete map[id]; gone++; } }
+  LIB.decks = Object.values(map); LIB.synced = new Date().toISOString(); rebuild();
+  let lost = 0;
+  for (const [id, arr] of Object.entries(S.t)) { const d = DECKS[id]; if (d && d.sec) lost += arr.filter(c => !prep(d).names.has(c)).length; }
+  await saveLib(); renderAll(); stamp();
+  return `Listo: ${LIB.decks.length} mazos, ${changed} con cambios${fresh ? `, ${fresh} nuevos` : ''}${gone ? `, ${gone} ya no están en Moxfield` : ''}${lost ? `. Ojo: ${lost} carta(s) en la mira ya salieron de su mazo` : ''}.`;
+}
+document.getElementById('mclose').addEventListener('click', () => { modal.hidden = true; });
+modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.hidden = true; });
+
+async function applyUpdate(txt) {
+  txt = (txt || '').trim();
+  if (!txt.startsWith('TOTOLIB1')) throw new Error('Lo pegado no viene del marcador. Vuelve a apretar Copiar en Moxfield.');
+  const j = JSON.parse(txt.slice(8));
+  if (j.user && LIB.user && j.user.toLowerCase() !== LIB.user.toLowerCase()) throw new Error(`Eso es de @${j.user} y esta biblioteca es de @${LIB.user}.`);
+  if (j.px && Object.keys(j.px).length) { S.px ||= {}; for (const [k, v] of Object.entries(j.px)) if (v.p || !S.px[k] || !S.px[k].p) S.px[k] = v; S.pxAt = j.at || new Date().toISOString(); save(); }
+  if (!j.decks || !j.decks.length) { renderAll(); return `Listo: precios de ${j.pxN || 0} cartas.`; }
+  return (await mergeDecks(j.decks, j.ids)) + (j.pxN ? ` Precios de ${j.pxN} cartas.` : '');
+}
+document.getElementById('paste').addEventListener('click', async () => {
+  let txt = '';
+  try { txt = await navigator.clipboard.readText(); } catch (e) {}
+  if (txt && txt.trim().startsWith('TOTOLIB1')) {
+    try { msg(await applyUpdate(txt), 'ok'); } catch (e) { msg(e.message, 'err'); }
+  } else { pbox.hidden = false; pta.value = ''; pta.focus(); msg('Pega aquí con Ctrl+V (o Cmd+V) y aprieta Aplicar.', ''); }
+});
+document.getElementById('apply').addEventListener('click', async () => {
+  try { msg(await applyUpdate(pta.value), 'ok'); pbox.hidden = true; pta.value = ''; } catch (e) { msg(e.message || 'No pude leer lo pegado.', 'err'); }
+});
+
+document.getElementById('exp').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(S)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'biblioteca-' + P.toLowerCase() + '-respaldo.json'; a.click();
+});
+document.getElementById('imp').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text());
+    S.t = Object.assign(S.t, j.t || {}); S.w = Object.assign(S.w, j.w || {}); S.st = Object.assign(S.st, j.st || {});
+    if (Array.isArray(j.r)) for (const id of j.r) S.st[id] = 'retired';
+    if (j.tl && j.tl.rows) S.tl = j.tl; if (j.px) S.px = Object.assign(S.px || {}, j.px); if (j.pxAt) S.pxAt = j.pxAt;
+    save(); rebuild(); renderAll(); stamp(); showToast('Respaldo cargado'); } catch (err) { showToast('Ese archivo no es un respaldo válido'); }
+  e.target.value = '';
+});
+
+const sub = document.getElementById('sub');
+function stamp() {
+  const n = Object.values(DECKS).filter(d => stOf(d.id) === 'shelf').length;
+  sub.innerHTML = `Mazos de Commander de ${esc(P)} en <a href="${esc(profUrl())}" target="_blank" rel="noopener">${SRC()} @${esc(LIB.user)}</a> · ${n} en la repisa${LIB.synced ? ' · actualizado ' + fmtDate(LIB.synced) : ''} · <button class="lk" type="button" data-chuser>cambiar usuario</button> · <button class="lk" type="button" data-manual>usar marcador</button>`;
+}
+const setupEl = document.getElementById('setup');
+function showSetup() { document.body.classList.add('nosetup'); setupEl.classList.remove('hidden'); sub.textContent = `Biblioteca de ${P}`;
+  const i = document.getElementById('setu'); i.value = LIB.user ? profUrl() : ''; i.focus(); }
+document.getElementById('setf').addEventListener('submit', async e => {
+  e.preventDefault(); const v = document.getElementById('setu').value.trim(), m = document.getElementById('setmsg');
+  const mm = v.match(/moxfield\.com\/users\/([^/?#]+)/i), ma = v.match(/archidekt\.com\/(?:u|user|users)\/([^/?#]+)/i);
+  const src = ma ? 'archidekt' : 'moxfield', user = mm ? decodeURIComponent(mm[1]) : ma ? decodeURIComponent(ma[1]) : '';
+  if (!user) { m.textContent = /archidekt\.com\/decks/i.test(v) ? 'Ese es el link de un mazo; pega el de tu perfil (archidekt.com/u/tu-usuario).' : 'Pega el link de tu perfil, por ejemplo moxfield.com/users/Sliderz o archidekt.com/u/Sliderz'; m.className = 'msg err'; return; }
+  const changedUser = LIB.user && (LIB.user.toLowerCase() !== user.toLowerCase() || LIB.src !== src);
+  LIB.user = user; LIB.src = src; if (changedUser) LIB.decks = []; rebuild(); await saveLib();
+  document.body.classList.remove('nosetup'); setupEl.classList.add('hidden'); renderAll(); stamp(); syncMox();
+});
+// ---------- click outside an open deck closes it ----------
+document.addEventListener('click', e => {
+  if (!openId || !e.target.isConnected) return;
+  if (e.target.closest('#drawer,.box,.modal,.toast,.tabs,header')) return;
+  openId = null; render();
+});
+
+const copyText = async (txt, btn) => {
+  try { await navigator.clipboard.writeText(txt); }
+  catch (err) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove(); }
+  const o = btn.textContent; btn.textContent = 'Copiado ✓'; setTimeout(() => btn.textContent = o, 1400);
+};
+
+// ---------- all wishlists ----------
+const wlm = document.getElementById('wlm'), wlbody = document.getElementById('wlbody');
+let wlView = 'deck';
+function wlData() {
+  return Object.entries(S.w).map(([id, arr]) => ({d: DECKS[id], arr}))
+    .filter(x => x.d && x.arr.length).sort((a, b) => a.d.name.localeCompare(b.d.name));
+}
+function wlBuy() {
+  const m = new Map();
+  for (const {d, arr} of wlData()) for (const w of arr) { const k = w.n.toLowerCase(); if (!m.has(k)) m.set(k, {n: w.n, decks: []}); m.get(k).decks.push(d.name); }
+  return [...m.values()].sort((a, b) => a.n.localeCompare(b.n));
+}
+function renderWL() {
+  for (const b of wlm.querySelectorAll('[data-wv]')) b.setAttribute('aria-pressed', b.dataset.wv === wlView);
+  const data = wlData();
+  if (!data.length) { wlbody.innerHTML = '<p class="none" style="margin-top:14px">Aún no hay cartas en ninguna wishlist. Abre un mazo y agrega cartas en su panel.</p>'; return; }
+  if (wlView === 'deck') {
+    wlbody.innerHTML = data.map(({d, arr}) => `<h4>${esc(d.name)}<small>${arr.length} carta${arr.length > 1 ? 's' : ''}${wlTotal(arr) ? ' · ' + money(wlTotal(arr)) : ''}</small></h4><ul>${arr.map(w =>
+      `<li><span data-peek="${esc(w.n)}">${esc(w.n)}${w.o ? ` <small>· entra por ${esc(w.o)}</small>` : ''}</span>${pxHTML(w.n)}</li>`).join('')}</ul>`).join('');
+  } else {
+    const b = wlBuy();
+    const tot = b.reduce((a, x) => a + ((PX(x.n) || {}).p || 0) * x.decks.length, 0);
+    wlbody.innerHTML = `<h4>${b.length} cartas distintas<small>${data.reduce((a, x) => a + x.arr.length, 0)} pedidos en ${data.length} mazos${tot ? ' · total ' + money(tot) : ''}</small></h4><ul>${b.map(x =>
+      `<li><span data-peek="${esc(x.n)}">${x.decks.length > 1 ? x.decks.length + '× ' : ''}${esc(x.n)} <small>· ${x.decks.map(esc).join(' · ')}</small></span>${pxHTML(x.n)}</li>`).join('')}</ul>
+      <p class="none" style="margin-top:12px">Verde: Card Kingdom NM, versión más barata${S.pxAt ? ' (al ' + fmtDate(S.pxAt) + ')' : ''}; CK puede no tener stock de esa versión. Dorado “TCG”: referencia de TCGplayer mientras no actualices precios CK.</p>`;
+  }
+}
+document.getElementById('wlbtn').addEventListener('click', () => { wlm.hidden = false; renderWL(); });
+wlm.addEventListener('click', e => {
+  if (e.target === wlm || e.target.closest('[data-close]')) { wlm.hidden = true; return; }
+  const v = e.target.closest('[data-wv]'); if (v) { wlView = v.dataset.wv; renderWL(); }
+});
+document.getElementById('wlcopy').addEventListener('click', e => {
+  const txt = wlView === 'deck'
+    ? wlData().map(({d, arr}) => d.name + '\n' + arr.map(w => '1 ' + w.n + (PX(w.n)?.p ? '  ' + money(PX(w.n).p) : '') + (w.o ? '  (por ' + w.o + ')' : '')).join('\n')).join('\n\n')
+    : wlBuy().map(x => x.decks.length + ' ' + x.n + (PX(x.n)?.p ? '  ' + money(PX(x.n).p) : '')).join('\n');
+  copyText(txt || 'Sin wishlists', e.currentTarget);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') wlm.hidden = true; });
+
+// ---------- tierlist ----------
+const TPAL = ['#ff7f7f','#ffbf7f','#ffdf7f','#ffff7f','#bfff7f','#7fff7f','#7fffff','#7fbfff','#a79bff','#ff9fe0','#d0c4b4'];
+const defTiers = () => ({ret: false, rows: [['S', 0], ['A', 1], ['B', 2], ['C', 3], ['D', 4]].map(([n, c]) => ({n, c: TPAL[c], d: []}))});
+if (!S.tl) S.tl = defTiers();
+const tiersEl = document.getElementById('tiers'), pool = document.getElementById('tpool');
+const tileHTML = d => { d = prep(d); const r = stOf(d.id) !== 'shelf';
+  return `<div class="tile${r ? ' ret' : ''}" data-did="${esc(d.id)}" style="--c1:${d.c1};--c2:${d.c2}" title="${esc(d.name)} — ${esc(d.cmd.join(' & '))}"><img alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()"><span>${esc(d.name)}</span></div>`; };
+function renderTier() {
+  const tl = S.tl, ranked = new Set(tl.rows.flatMap(r => r.d));
+  document.getElementById('tret').checked = !!tl.ret;
+  tiersEl.innerHTML = tl.rows.map((r, i) => `<div class="trow" style="--tc:${r.c}">
+    <div class="tname"><input value="${esc(r.n)}" data-tn="${i}" aria-label="Nombre del tier" maxlength="40"><button class="sw" type="button" data-tc="${i}" aria-label="Cambiar color del tier"></button></div>
+    <div class="tdrop" data-tier="${i}">${r.d.filter(id => DECKS[id]).map(id => tileHTML(DECKS[id])).join('')}</div>
+    <div class="tside"><button type="button" data-tm="${i}" data-dir="-1" aria-label="Subir tier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" data-tm="${i}" data-dir="1" aria-label="Bajar tier"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" data-tx="${i}" aria-label="Borrar tier">${X}</button></div></div>`).join('');
+  const free = Object.values(DECKS).filter(d => !ranked.has(d.id) && (stOf(d.id) === 'shelf' || (tl.ret && stOf(d.id) === 'retired'))).sort(byUpd);
+  pool.innerHTML = free.map(tileHTML).join('') || '<p class="none" style="margin:8px">Todos los mazos están clasificados.</p>';
+}
+tiersEl.addEventListener('input', e => { const t = e.target.closest('[data-tn]'); if (t) { S.tl.rows[+t.dataset.tn].n = t.value; save(); } });
+tiersEl.addEventListener('click', e => {
+  const c = e.target.closest('[data-tc]');
+  if (c) { const r = S.tl.rows[+c.dataset.tc]; r.c = TPAL[(TPAL.indexOf(r.c) + 1) % TPAL.length]; save(); renderTier(); return; }
+  const m = e.target.closest('[data-tm]');
+  if (m) { const i = +m.dataset.tm, j = i + +m.dataset.dir, rows = S.tl.rows; if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; save(); renderTier(); return; }
+  const x = e.target.closest('[data-tx]');
+  if (x) { const i = +x.dataset.tx, gone = S.tl.rows.splice(i, 1)[0]; save(); renderTier();
+    showToast(`Tier “${gone.n}” borrado; sus mazos volvieron a Sin clasificar`, () => { S.tl.rows.splice(i, 0, gone); save(); renderTier(); }); }
+});
+document.getElementById('taddt').addEventListener('click', () => { S.tl.rows.push({n: 'Nuevo', c: TPAL[S.tl.rows.length % TPAL.length], d: []}); save(); renderTier();
+  const ins = tiersEl.querySelectorAll('[data-tn]'); ins[ins.length - 1]?.select(); });
+document.getElementById('tret').addEventListener('change', e => { S.tl.ret = e.target.checked; save(); renderTier(); });
+document.getElementById('treset').addEventListener('click', () => { const old = JSON.stringify(S.tl); S.tl = defTiers(); save(); renderTier();
+  showToast('Tierlist reiniciada', () => { S.tl = JSON.parse(old); save(); renderTier(); }); });
+document.getElementById('tcopy').addEventListener('click', e => copyText(S.tl.rows.map(r => `${r.n}: ${r.d.filter(id => DECKS[id]).map(id => DECKS[id].name).join(', ') || '—'}`).join('\n'), e.currentTarget));
+
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.tile'); if (!t || e.button !== 0) return;
+  drag = {id: t.dataset.did, el: t, x: e.clientX, y: e.clientY, on: false}; e.preventDefault();
+});
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+    const r = drag.el.getBoundingClientRect();
+    drag.on = true; drag.dx = drag.x - r.left; drag.dy = drag.y - r.top;
+    drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('drag'); drag.ghost.style.width = r.width + 'px'; drag.ghost.style.height = r.height + 'px';
+    document.body.appendChild(drag.ghost); drag.el.classList.add('lift');
+    drag.ph = document.createElement('div'); drag.ph.className = 'ph';
+  }
+  drag.ghost.style.left = (e.clientX - drag.dx) + 'px'; drag.ghost.style.top = (e.clientY - drag.dy) + 'px';
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const zone = under && under.closest('.tdrop');
+  document.querySelectorAll('.tdrop.over').forEach(z => z !== zone && z.classList.remove('over'));
+  if (!zone) { drag.ph.remove(); drag.zone = null; return; }
+  zone.classList.add('over'); drag.zone = zone;
+  const tiles = [...zone.querySelectorAll('.tile')].filter(t => t !== drag.el);
+  const before = tiles.find(t => { const r = t.getBoundingClientRect(); return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2); });
+  before ? zone.insertBefore(drag.ph, before) : zone.appendChild(drag.ph);
+  const near = 60; if (e.clientY < near) scrollBy(0, -12); else if (e.clientY > innerHeight - near) scrollBy(0, 12);
+});
+window.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.on) return;
+  d.ghost.remove(); document.querySelectorAll('.tdrop.over').forEach(z => z.classList.remove('over'));
+  if (d.zone) {
+    const ids = [...d.zone.children].filter(c => c === d.ph || (c.classList.contains('tile') && c !== d.el)).map(c => c === d.ph ? d.id : c.dataset.did);
+    for (const r of S.tl.rows) r.d = r.d.filter(x => x !== d.id);
+    if (d.zone.dataset.tier !== '') S.tl.rows[+d.zone.dataset.tier].d = ids;
+    save();
+  }
+  d.ph.remove(); renderTier();
+});
+
+// ---------- tabs ----------
+function setTab(t) {
+  document.body.classList.toggle('vt', t === 'tierlist');
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  try { history.replaceState(null, '', t === 'tierlist' ? '#tierlist' : location.pathname + location.search); } catch (e) {}
+  if (t === 'tierlist') renderTier(); else render();
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+window.addEventListener('hashchange', () => setTab(location.hash === '#tierlist' ? 'tierlist' : 'repisa'));
+
+const ro = new ResizeObserver(() => {
+  const W = shelf.clientWidth, bw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w')), gap = W < 600 ? 18 : 28;
+  if (Math.max(1, Math.floor((W - 30 + gap) / (bw + 11 + gap))) !== cols) render();
+});
+ro.observe(shelf);
+async function boot() {
+  if (!P) { sub.textContent = 'Falta el jugador: abre la biblioteca desde el perfil de un jugador en el EDH Tracker.'; document.body.classList.add('nosetup'); return; }
+  document.title = `${P}'s MTG Deck Library`; document.getElementById('h1').textContent = `${P}'s MTG Deck Library`;
+  if (EMBED) document.body.classList.add('embed'); else document.getElementById('back').classList.remove('hidden');
+  try { const l = JSON.parse(localStorage.getItem(KEY) || 'null'); if (l) { S = Object.assign(blankS(), l.S); LIB = Object.assign(LIB, l.LIB); } } catch (e) {}
+  if (sb) {
+    try {
+      const [lib, st, dk, mt] = await Promise.all([
+        sb.from('libraries').select('*').eq('player', P).maybeSingle(),
+        sb.from('library_state').select('state').eq('player', P).maybeSingle(),
+        sb.from('decks').select('id,commander,owner,retired').eq('owner', P),
+        sb.from('matches').select('seats,winner,deleted_at')]);
+      for (const r of [lib, st]) if (r.error) throw r.error;
+      if (lib.data) LIB = {user: lib.data.moxfield_user || '', src: lib.data.source || 'moxfield', decks: lib.data.decks || [], synced: lib.data.synced_at || ''};
+      if (st.data && st.data.state) S = Object.assign(blankS(), st.data.state);
+      TR.decks = dk.data || [];
+      for (const m of mt.data || []) { if (m.deleted_at) continue; for (const s of m.seats || []) { const r = TR.st[s.deck] ||= {P: 0, W: 0}; r.P++; if (m.winner === s.p) r.W++; } }
+      saveLocal();
+    } catch (e) { showToast('Sin conexión a la base de datos; mostrando la copia guardada en este navegador.'); }
+  }
+  if (!S.tl) S.tl = defTiers();
+  rebuild();
+  if (!LIB.user) { showSetup(); return; }
+  renderAll(); stamp();
+  if (location.hash === '#tierlist') setTab('tierlist');
+  if (!LIB.decks.length) syncMox();
+  const day = 864e5, now = Date.now();
+  for (const w of Object.values(S.w).flat()) { const x = PX(w.n); if (!x || (x.src === 'tcg' && now - Date.parse(x.at || 0) > day)) pxQ.add(w.n.toLowerCase()); }
+  if (pxQ.size) runPx();
+}
+boot();
+}
+
+</script>
+</body>
+</html>
