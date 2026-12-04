@@ -110,3 +110,16 @@ drop policy if exists "editar" on library_state;  create policy "editar"  on lib
 -- Toto parte con su Moxfield conectado y sus mazos ya separados en repisa / desarmados
 insert into libraries (player, moxfield_user) values ('Toto', 'Sliderz') on conflict (player) do nothing;
 insert into library_state (player, state) values ('Toto', '{"st":{"M2AzLCf_VEqRTxsr4Lxbug":"shelf","Lef1O80dh0Kxk4gVec0Epg":"shelf","-eODJsDoNUeUOdRpRdlAmg":"shelf","wtczgwYVq0y-IowtD_yUAQ":"shelf","PWkabwDGAUaN9PDtxfYnSA":"shelf","KHBaaofUfUmgHgUziAB8iQ":"shelf","lGOIUVO1gEitPGN2es-nwA":"shelf","QvG1ctM26ESDPYlsKUIQfA":"shelf","lqgG5kpH_kmELyLWuzwFuw":"shelf","PPNzXyYvhE-2yEJTrzIeYA":"shelf","OE0bo7O81kGaWpPFuXl1nw":"shelf","jBYPmxDxgUm9Ye5zrJKigg":"shelf","Psbb0xCjZUS3v4XBy1vrqA":"shelf","N-JKSvOeCUyzGjPvtUZuvQ":"shelf","E4Ebpfsi8kumB4pnxhViXg":"shelf","VnPRAUDHA0mpcS2PV3jTtw":"shelf","3EiDBvFWKE-EWsVGevHz7A":"shelf","eq2HCw1VM0-yw8AK2qTLdw":"retired","4sdWlTJS3kOA23Vrk3x8SQ":"retired","bxyEm6m7cEuXbrcwmJxl9w":"retired","3qhj0VOjDkusi9Tn2RTyCg":"retired","6ga1_TV8pEyMJsIyFYqJyg":"retired","0OeVhIOgcUy5anFjkjDksg":"retired","RCM39HurnEmJQuBwWnNHRw":"retired","CV8a2ssUNk2Lkxw_fPX9Bw":"retired","2E38aXz5Tkaq83Nu9jV1FQ":"retired","pYorY-dFG0OOnNeSA5uJDA":"retired","XfmlZ49MD0iJdFB28jsl-g":"retired","NgUu05-a5UKpdXMGp6YaQw":"retired","4mIT8PYtx0akLwMTfNVP5Q":"retired","2MQEasApKka9OKfk9ZuuHg":"retired","rR4-xDHa_kyxYY6J1gpIOg":"retired","tCVBhmNb5kO7FwlarpRbvQ":"retired","cILgs2oEOU6NUw0qybe5aA":"retired","C-6o3QaUmkevPm0mdEGkBA":"retired","VtDj4_yOKUy-pfl74_Q8ww":"retired","o-aWR-lcVUC_mK-Xvp8VWg":"retired","o5cFfg8OTk-DwDLCk7b3fw":"retired"}}'::jsonb) on conflict (player) do nothing;
+
+-- Paseos / GP: rangos de fechas para filtrar las stats
+create table events (
+  id bigserial primary key,
+  name text not null,
+  start_date date not null,
+  end_date date not null,
+  created_at timestamptz default now()
+);
+alter table events enable row level security;
+create policy "leer"    on events for select using (true);
+create policy "agregar" on events for insert with check (true);
+create policy "editar"  on events for update using (true);

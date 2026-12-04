@@ -1,5 +1,9 @@
 # Historial de versiones del EDH Tracker
 
+## v2.1 · 04/12/2026
+- filtro de paseos (GP) arriba a la derecha: botón Global o un paseo, y todas las stats, rankings e historial muestran solo las partidas de esas fechas
+- se pueden agregar y editar paseos con nombre y fechas; vienen cargados #1 GP Limache 2025, #2 GP Tunquén 2026 y #3 GP Rapel 2026
+
 ## v2.0 · 04/12/2026
 - nueva pestaña Biblioteca en el perfil de cada jugador: su repisa de mazos de Moxfield con listas, cartas en la mira, wishlists con precio Card Kingdom y tierlist
 - cada jugador conecta su biblioteca pegando el link de su perfil de Moxfield o de Archidekt; se actualiza con un botón

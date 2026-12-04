@@ -32,6 +32,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88
 .top h1 .logo i{width:11px;height:11px;border-radius:50%;border:1px solid #0004}
 .top h1 small{font:500 13px Inter,sans-serif;color:var(--mut);letter-spacing:0;align-self:flex-end;padding-bottom:6px}
 @media(max-width:600px){.top h1 small{display:none}}
+@media(max-width:430px){.top h1 .logo{display:none}}
 .tabs{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,14px) 0}
 .tabs a{flex:none;padding:10px 14px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--mut);font-weight:600;font-size:15px}
 .tabs a.on{color:var(--ink);background:var(--panel);box-shadow:inset 0 -3px 0 var(--acc)}
@@ -102,6 +103,16 @@ footer.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;min-height:40px;disp
 .detrow>td{padding:0 0 14px;border-bottom:1px solid var(--line)}.detrow .card{margin:0!important;background:var(--panel2)}
 tr.click.sel td{background:var(--panel2);font-weight:600}
 .pnames{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.evwrap{position:relative}
+.evbtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;font-size:15px;white-space:nowrap;max-width:min(60vw,320px)}
+.evbtn span{overflow:hidden;text-overflow:ellipsis}.evbtn.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.evmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:9;width:min(330px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px #0005;padding:6px}
+.evitem{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}
+.evitem:hover,.evitem.on{background:var(--panel2)}.evitem.on{font-weight:700}.evitem small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+.evitem .grow{flex:1;min-width:0}.evedit{border:0;background:none;color:var(--mut);cursor:pointer;min-width:36px;min-height:36px;border-radius:8px;font-size:15px}.evedit:hover{color:var(--acc)}
+.evsep{height:1px;background:var(--line);margin:6px 4px}
+.evbar{max-width:1240px;margin:0 auto;padding:8px max(4vw,14px);font-size:14px;color:var(--acc);font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.evbar button{font:600 13px Inter,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;min-height:32px;padding:0 12px;cursor:pointer}
 label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk input{width:22px;min-height:22px}
 .ptabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.ptabs .chip{display:inline-flex;align-items:center;gap:8px}.ptabs svg{width:18px;height:18px;flex:none}
 .libframe{display:block;width:100%;height:max(620px,calc(100dvh - 210px));border:0;border-radius:16px;background:#1a120d;box-shadow:0 10px 30px #0005}
@@ -112,7 +123,8 @@ label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk inp
 </head>
 <body>
 <header>
- <div class="top"><h1><span class="logo" aria-hidden="true"><i style="background:var(--mW)"></i><i style="background:var(--mU)"></i><i style="background:var(--mB)"></i><i style="background:var(--mR)"></i><i style="background:var(--mG)"></i></span>EDH Tracker</h1><span class="note" id="savedNote"></span></div>
+ <div class="top"><h1><span class="logo" aria-hidden="true"><i style="background:var(--mW)"></i><i style="background:var(--mU)"></i><i style="background:var(--mB)"></i><i style="background:var(--mR)"></i><i style="background:var(--mG)"></i></span>EDH Tracker</h1><span class="note" id="savedNote"></span><div class="evwrap"><button class="btn evbtn" id="evBtn" aria-haspopup="true" aria-expanded="false"></button><div class="evmenu" id="evMenu" hidden></div></div></div>
+ <div class="evbar" id="evBar" hidden></div>
  <nav class="tabs" id="tabs">
   <a href="#resumen">Resumen</a><a href="#ranking">Ranking</a><a href="#jugadores">Jugadores</a><a href="#mazos">Mazos</a><a href="#partidas">Partidas</a><a href="#colores">Colores</a><a href="#retos">Retos</a><a href="#datos">Datos</a>
  </nav>
@@ -168,17 +180,26 @@ const saveLocal=()=>{if(sb)return;try{localStorage.setItem(KEY,JSON.stringify(db
 const fromRow=r=>({id:r.id,date:r.played_on,turns:r.turns,dur:r.duration_min,winner:r.winner,seats:r.seats,deleted:!!r.deleted_at});
 const deckFromRow=r=>({id:r.id,commander:r.commander,owner:r.owner,colors:r.colors||'',ub:r.ub,list:r.list_url||'',retired:r.retired});
 
+const DEFAULT_EVENTS=[{id:1,name:'#1 GP LIMACHE 2025',start:'2025-08-08',end:'2025-08-10'},{id:2,name:'#2 GP TUNQUEN 2026',start:'2026-04-30',end:'2026-05-02'},{id:3,name:'#3 GP RAPEL 2026',start:'2026-10-09',end:'2026-10-12'}];
 async function load(){
  if(sb){
   const q=t=>sb.from(t).select('*').then(({data,error})=>{if(error)throw error;return data});
   const[pl,dk,mt,id]=await Promise.all([q('players'),q('decks'),sb.from('matches').select('*').order('id').then(({data,error})=>{if(error)throw error;return data}),q('ideas')]);
   db={players:pl.map(p=>p.name),decks:dk.map(deckFromRow),matches:mt.map(fromRow),ideas:id.map(i=>({name:i.name,rule:i.rule,type:i.kind}))};
+  const ev=await sb.from('events').select('*').order('start_date');db.events=ev.error?null:ev.data.map(r=>({id:r.id,name:r.name,start:r.start_date,end:r.end_date}));
  }else{
   let l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   db=l&&l.matches?l:structuredClone({players:seed.players,decks:seed.decks,matches:seed.matches,ideas:seed.ideas});
+  db.events??=structuredClone(DEFAULT_EVENTS);
  }
 }
 const store={
+ async saveEvent(ev){
+  if(sb){const row={name:ev.name,start_date:ev.start,end_date:ev.end};
+   const r=ev.id?await sb.from('events').update(row).eq('id',ev.id).select().single():await sb.from('events').insert(row).select().single();
+   if(r.error)throw r.error;ev={id:r.data.id,name:r.data.name,start:r.data.start_date,end:r.data.end_date}}
+  else if(!ev.id)ev.id=Math.max(0,...db.events.map(x=>x.id))+1;
+  const i=db.events.findIndex(x=>x.id===ev.id);i>=0?db.events[i]=ev:db.events.push(ev);db.events.sort((a,b)=>a.start.localeCompare(b.start));saveLocal();return ev},
  async saveMatch(m){
   if(sb){const row={played_on:m.date,turns:m.turns||null,duration_min:m.dur||null,winner:m.winner,seats:m.seats};
    const r=m.id?await sb.from('matches').update(row).eq('id',m.id).select().single():await sb.from('matches').insert(row).select().single();
@@ -212,6 +233,10 @@ const parts=c=>String(c||'').split(PSEP).filter(Boolean);
 const short=c=>{const p=parts(c);return p.length>1?p.map(x=>x.split(',')[0]).join(' & '):c};
 const cmd=id=>{const d=deckBy(id);return d?short(d.commander):id};
 const active=()=>db.matches.filter(m=>!m.deleted).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id);
+/* paseos (GP): filtro global de fechas para todas las stats */
+let evSel=null;try{evSel=+localStorage.getItem('edh-event')||null}catch(e){}
+const curEvent=()=>evSel&&(db.events||[]).find(e=>e.id===evSel)||null;
+const scoped=()=>{const e=curEvent();const M=active();return e?M.filter(m=>m.date&&m.date>=e.start&&m.date<=e.end):M};
 const artUrl=c=>'https://api.scryfall.com/cards/named?format=image&version=art_crop&fuzzy='+encodeURIComponent(String(c).split(' // ')[0]);
 const artHTML=c=>{const p=parts(c);return p.length>1?`<div class="art arts2">${p.map(x=>`<img alt="Arte de ${esc(x)}" src="${esc(artUrl(x))}" onerror="this.style.visibility='hidden'">`).join('')}</div>`:`<img class="art" alt="Arte de ${esc(c)}" src="${esc(artUrl(c))}" onerror="this.remove()">`};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -239,8 +264,8 @@ const betacf=(a,b,x)=>{let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;d=1/(Math.a
 const ibeta=(x,a,b)=>{if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b};
 const betaInv=(p,a,b)=>{let lo=0,hi=1;for(let i=0;i<60;i++){const m=(lo+hi)/2;ibeta(m,a,b)<p?lo=m:hi=m}return(lo+hi)/2};
 
-function stats(){
- const M=active(),P={},D={};const dates=new Set(),turns=[],durs=[],h2h={};
+function stats(all=false){
+ const M=all?active():scoped(),P={},D={};const dates=new Set(),turns=[],durs=[],h2h={};
  M.forEach(m=>{if(m.date)dates.add(m.date);if(m.turns)turns.push(+m.turns);if(m.dur)durs.push(+m.dur);const n=m.seats.length;
   m.seats.forEach(s=>{
    const p=P[s.p]??={name:s.p,P:0,W:0,pod:0,colors:{W:0,U:0,B:0,R:0,G:0},streak:0,best:0,borrowed:0};
@@ -366,7 +391,7 @@ function deckDetail(S,id){const d=S.decks.find(x=>x.id===id);if(!d)return'';
  <div class="row"><button class="btn sm" data-editdeck="${esc(d.id)}">Editar mazo</button><button class="btn sm" id="closeD">Cerrar</button></div></div></div>`}
 
 let gQ='';
-V.partidas=()=>{const q=gQ.toLowerCase();const all=active();
+V.partidas=()=>{const q=gQ.toLowerCase();const all=scoped();
  const list=all.map((m,i)=>({m,n:i+1})).filter(({m})=>!q||m.seats.some(s=>s.p.toLowerCase().includes(q)||cmd(s.deck).toLowerCase().includes(q))).reverse();
  let cur=null,o='';list.slice(0,200).forEach(({m,n})=>{if(m.date!==cur){cur=m.date;o+=`<div class="date-h">${fmtD(cur)}</div>`}
   const meta=[`#${n}`,m.turns?`${m.turns} turnos`:'',m.dur?fmtDurL(m.dur):''].filter(Boolean).join(' · ');
@@ -452,7 +477,7 @@ view.addEventListener('change',e=>{const t=e.target;if(t.id==='dOwner'){dOwner=t
 /* ================= agregar / editar partida ================= */
 const dlg=document.getElementById('dlg');let editId=null,sel=[],seats={},winner=null;
 const todayISO=logicalToday; // antes de las 6 am cuenta como el día anterior
-const ownDecks=p=>{const S=stats();return S.decks.filter(d=>d.owner===p&&!d.retired).sort((a,b)=>(b.last||'').localeCompare(a.last||'')||b.P-a.P)};
+const ownDecks=p=>{const S=stats(true);return S.decks.filter(d=>d.owner===p&&!d.retired).sort((a,b)=>(b.last||'').localeCompare(a.last||'')||b.P-a.P)};
 function lastOwnDeck(p){const M=active();for(let i=M.length-1;i>=0;i--){const s=M[i].seats.find(x=>x.p===p);if(s&&deckBy(s.deck)?.owner===p)return s.deck}return ownDecks(p)[0]?.id||''}
 const raw=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const norm=s=>raw(s).replace(/^the\s+/,'');
@@ -543,6 +568,44 @@ const commander=dCmdVal(),owner=document.getElementById('dOwnerSel').value;if(!c
  if(!dEdit&&deckBy(d.id)){document.getElementById('dScryMsg').textContent=`${owner} ya tiene ese mazo.`;return}
  await safe(()=>store.saveDeck(d));ddlg.close();selD=d.id;note('Mazo guardado');render()});
 
+/* ================= paseos ================= */
+const GLOBE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>',FLAG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+const evBtn=document.getElementById('evBtn'),evMenu=document.getElementById('evMenu'),evBar=document.getElementById('evBar');
+const fmtRange=e=>{const a=fmtD(e.start),b=fmtD(e.end);return a===b?a:`${a.replace(/\/\d{4}$/,'')} – ${b}`};
+function paintEvent(){const e=curEvent();if(evSel&&!e&&db.events&&db.events.length)evSel=null;
+ evBtn.innerHTML=e?`${FLAG}<span>${esc(e.name)}</span>`:`${GLOBE}<span>Global</span>`;evBtn.classList.toggle('on',!!e);
+ evBar.hidden=!e;evBar.innerHTML=e?`<span>Solo partidas de ${esc(e.name)} · ${fmtRange(e)}</span><button type="button" data-evpick="0">Ver todo</button>`:''}
+let evForm=null;
+function drawEvMenu(){const evs=db.events||[];
+ if(evForm){const f=evForm;evMenu.innerHTML=`<form class="dlg" id="evF" style="padding:10px;gap:10px"><h3>${f.id?'Editar paseo':'Nuevo paseo'}</h3>
+  <input id="evName" placeholder="Nombre (ej: #4 GP ...)" value="${esc(f.name||'')}" required>
+  <label class="lbl">Desde<input type="date" id="evStart" value="${esc(f.start||'')}" required style="width:100%"></label>
+  <label class="lbl">Hasta<input type="date" id="evEnd" value="${esc(f.end||'')}" required style="width:100%"></label>
+  <p class="note" id="evMsg" style="margin:0"></p>
+  <div class="row" style="margin:0;justify-content:flex-end"><button type="button" class="btn sm" id="evCancel">Cancelar</button><button class="btn sm pri">Guardar</button></div></form>`;
+  document.getElementById('evName').focus();return}
+ const cnt=e=>active().filter(m=>m.date>=e.start&&m.date<=e.end).length;
+ evMenu.innerHTML=`<button type="button" class="evitem ${!evSel?'on':''}" data-evpick="0">${GLOBE}<span class="grow">Global<small>Todas las partidas (${active().length})</small></span></button><div class="evsep"></div>
+ ${evs.map(e=>`<div class="evitem ${e.id===evSel?'on':''}" data-evpick="${e.id}" role="button" tabindex="0">${FLAG}<span class="grow">${esc(e.name)}<small>${fmtRange(e)} · ${cnt(e)} partidas</small></span><button type="button" class="evedit" data-evedit="${e.id}" aria-label="Editar ${esc(e.name)}">✎</button></div>`).join('')||'<p class="note" style="padding:8px">Aún no hay paseos.</p>'}
+ <div class="evsep"></div><button type="button" class="evitem" data-evnew="1" style="color:var(--acc)"><span class="grow">＋ Nuevo paseo</span></button>
+ ${db.events===null?'<p class="note" style="padding:6px 8px;margin:0">Falta crear la tabla de paseos en Supabase.</p>':''}`}
+const openEv=o=>{evMenu.hidden=!o;evBtn.setAttribute('aria-expanded',o);if(o){evForm=null;drawEvMenu()}};
+evBtn.onclick=e=>{e.stopPropagation();openEv(evMenu.hidden)};
+document.addEventListener('click',e=>{if(!evMenu.hidden&&!e.target.closest('.evwrap'))openEv(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!evMenu.hidden)openEv(false)});
+const pickEvent=id=>{evSel=id||null;try{localStorage.setItem('edh-event',evSel||'')}catch(e){}selP=null;selD=null;selPD=null;selC=null;paintEvent();openEv(false);render()};
+evBar.addEventListener('click',e=>{if(e.target.closest('[data-evpick]'))pickEvent(0)});
+evMenu.addEventListener('click',e=>{e.stopPropagation();
+ const ed=e.target.closest('[data-evedit]');if(ed){evForm={...db.events.find(x=>x.id===+ed.dataset.evedit)};drawEvMenu();return}
+ if(e.target.closest('[data-evnew]')){evForm={};drawEvMenu();return}
+ if(e.target.id==='evCancel'){evForm=null;drawEvMenu();return}
+ const pk=e.target.closest('[data-evpick]');if(pk)pickEvent(+pk.dataset.evpick)});
+evMenu.addEventListener('keydown',e=>{const pk=e.target.closest('[data-evpick]');if(pk&&(e.key==='Enter'||e.key===' ')&&e.target===pk){e.preventDefault();pickEvent(+pk.dataset.evpick)}});
+evMenu.addEventListener('submit',async e=>{e.preventDefault();const m=document.getElementById('evMsg');
+ const ev={id:evForm.id,name:document.getElementById('evName').value.trim(),start:document.getElementById('evStart').value,end:document.getElementById('evEnd').value};
+ if(!ev.name||!ev.start||!ev.end){m.textContent='Completa nombre y fechas.';return}if(ev.end<ev.start){m.textContent='La fecha final es antes que la inicial.';return}
+ try{const saved=await store.saveEvent(ev);evForm=null;note('Paseo guardado');pickEvent(saved.id)}catch(err){m.textContent=db.events===null?'Falta crear la tabla de paseos en Supabase.':'No se pudo guardar: '+(err.message||err)}});
+
 /* ================= tema claro / oscuro ================= */
 const themeBtn=document.getElementById('themeBtn');
 const curTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -564,8 +627,9 @@ document.getElementById('verBtn').onclick=async()=>{cdlg.showModal();const box=d
 
 /* ================= inicio ================= */
 (async()=>{
+ paintEvent();
  try{await load()}catch(e){console.error(e);note('No se pudo conectar a la base de datos: '+(e.message||e),0);if(sb)return}
- render();
+ paintEvent();render();
 })();
 }
 </script>
