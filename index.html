@@ -82,6 +82,7 @@ dialog::backdrop{background:#000a}
 .seatrow{display:grid;grid-template-columns:80px 1fr 52px;gap:8px;align-items:start}.seatrow>b{padding-top:11px}
 .crown{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:20px;filter:grayscale(1);opacity:.5}
 .crown.on{filter:none;opacity:1;background:var(--acc)}
+.arts2{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow:hidden}.arts2 img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block;min-height:0}
 .art{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--panel2)}
 .note{font-size:13px;color:var(--mut)}
 .reto{font-size:20px;font-weight:600;margin:6px 0 0}
@@ -106,12 +107,12 @@ label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk inp
 .libframe{display:block;width:100%;height:max(620px,calc(100dvh - 210px));border:0;border-radius:16px;background:#1a120d;box-shadow:0 10px 30px #0005}
 .status{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--mut)}
 @media(max-width:600px){.game{grid-template-columns:1fr;gap:8px}.gside{flex-direction:row-reverse;justify-content:space-between;align-items:center}table{font-size:13px}.hide-s{display:none}.seatrow{grid-template-columns:64px 1fr 48px}}
-@media(prefers-reduced-motion:no-preference){.card,.game{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+@media(prefers-reduced-motion:no-preference){.anim .card,.anim .game{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
 </head>
 <body>
 <header>
- <div class="top"><h1><span class="logo" aria-hidden="true"><i style="background:var(--mW)"></i><i style="background:var(--mU)"></i><i style="background:var(--mB)"></i><i style="background:var(--mR)"></i><i style="background:var(--mG)"></i></span>EDH Tracker<small>Commander del grupo</small></h1><span class="note" id="savedNote"></span></div>
+ <div class="top"><h1><span class="logo" aria-hidden="true"><i style="background:var(--mW)"></i><i style="background:var(--mU)"></i><i style="background:var(--mB)"></i><i style="background:var(--mR)"></i><i style="background:var(--mG)"></i></span>EDH Tracker</h1><span class="note" id="savedNote"></span></div>
  <nav class="tabs" id="tabs">
   <a href="#resumen">Resumen</a><a href="#ranking">Ranking</a><a href="#jugadores">Jugadores</a><a href="#mazos">Mazos</a><a href="#partidas">Partidas</a><a href="#colores">Colores</a><a href="#retos">Retos</a><a href="#datos">Datos</a>
  </nav>
@@ -137,6 +138,8 @@ label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk inp
 <dialog id="ddlg"><form class="dlg" id="dform">
  <h2 id="ddTitle">Mazo</h2>
  <input id="dCmd" placeholder="Commander (ej: Kuja, Genome Sorcerer)" required>
+ <div id="dPartWrap" hidden><input id="dCmd2" placeholder="Segundo commander (partner)" style="width:100%"></div>
+ <div class="row" style="margin:0"><button type="button" class="btn sm" id="dPartBtn">＋ Partner</button><span class="note">Para mazos con dos commanders (partner, friends forever, etc.)</span></div>
  <select id="dOwnerSel"></select>
  <div><div class="lbl">Identidad de color</div><div class="mana" id="dMana"></div></div>
  <label class="chk"><input type="checkbox" id="dUB"> Universes Beyond</label>
@@ -204,13 +207,17 @@ const pips=c=>`<span class="pips" title="${esc(c||'?')}">${(c||'?').split('').ma
 const division=e=>e>=1650?'Challenger':e>=1500?'Diamond':e>=1350?'Platinum':e>=1200?'Gold':e>=1120?'Silver':'Bronze';
 const slug=s=>s.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const deckBy=id=>db.decks.find(d=>d.id===id);
-const cmd=id=>deckBy(id)?.commander||id;
+const PSEP=/\s+(?:&|\/)\s+/;                                  // "A & B" = commanders partner (no corta "A // B" de cartas de dos caras)
+const parts=c=>String(c||'').split(PSEP).filter(Boolean);
+const short=c=>{const p=parts(c);return p.length>1?p.map(x=>x.split(',')[0]).join(' & '):c};
+const cmd=id=>{const d=deckBy(id);return d?short(d.commander):id};
 const active=()=>db.matches.filter(m=>!m.deleted).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id);
-const artUrl=c=>'https://api.scryfall.com/cards/named?format=image&version=art_crop&fuzzy='+encodeURIComponent(c.split(/\s+(?:&|\/\/?)\s+/)[0]);
+const artUrl=c=>'https://api.scryfall.com/cards/named?format=image&version=art_crop&fuzzy='+encodeURIComponent(String(c).split(' // ')[0]);
+const artHTML=c=>{const p=parts(c);return p.length>1?`<div class="art arts2">${p.map(x=>`<img alt="Arte de ${esc(x)}" src="${esc(artUrl(x))}" onerror="this.style.visibility='hidden'">`).join('')}</div>`:`<img class="art" alt="Arte de ${esc(c)}" src="${esc(artUrl(c))}" onerror="this.remove()">`};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function scry(commander){
- const parts=commander.split(/\s+(?:&|\/\/?)\s+/).filter(Boolean),ci=new Set(),found=[];let ub=false;
- for(const part of parts){
+ const ps=parts(commander),ci=new Set(),found=[];let ub=false;
+ for(const part of ps){
   const r=await fetch('https://api.scryfall.com/cards/named?fuzzy='+encodeURIComponent(part));await sleep(110);
   if(!r.ok)continue;const c=await r.json();found.push(c.name);(c.color_identity||[]).forEach(x=>ci.add(x));
   const u=await fetch('https://api.scryfall.com/cards/search?q='+encodeURIComponent(`!"${c.name}" is:ub not:reprint`));await sleep(110);
@@ -257,7 +264,7 @@ const tip=document.getElementById('tip');
 document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');if(t){tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+12)+'px'}else tip.style.display='none'});
 const observers=[];
 function chart(id,draw){const s=document.getElementById(id);if(!s)return;const ro=new ResizeObserver(()=>draw(s,s.clientWidth,s.clientHeight));ro.observe(s);observers.push(ro)}
-const deckCell=d=>`<b>${esc(d.commander)}</b>${d.ub?' <span class="div">UB</span>':''}`;
+const deckCell=d=>`<b title="${esc(d.commander)}">${esc(short(d.commander))}</b>${d.ub?' <span class="div">UB</span>':''}`;
 
 /* ================= vistas ================= */
 const V={};
@@ -283,8 +290,8 @@ V.resumen=()=>{
  </div>
  <section><h3>Sesiones</h3><p class="sub">Partidas por junta, en orden de fecha.</p><div class="fig card" style="min-height:240px"><svg id="sess"></svg></div></section>
  <section><h3>Datos curiosos</h3><div class="grid">
-  ${mostPlayed?`<div class="card fact"><span class="lbl">Mazo más jugado</span><b>${esc(mostPlayed.commander)}</b><span class="note">${mostPlayed.P} partidas · de ${esc(mostPlayed.owner)}</span></div>`:''}
-  ${bestDeck?`<div class="card fact"><span class="lbl">Mejor winrate de mazo (mín. 8 partidas)</span><b>${esc(bestDeck.commander)}</b><span class="note">${pct(bestDeck.wr)} en ${bestDeck.P} · de ${esc(bestDeck.owner)}</span></div>`:''}
+  ${mostPlayed?`<div class="card fact"><span class="lbl">Mazo más jugado</span><b>${esc(short(mostPlayed.commander))}</b><span class="note">${mostPlayed.P} partidas · de ${esc(mostPlayed.owner)}</span></div>`:''}
+  ${bestDeck?`<div class="card fact"><span class="lbl">Mejor winrate de mazo (mín. 8 partidas)</span><b>${esc(short(bestDeck.commander))}</b><span class="note">${pct(bestDeck.wr)} en ${bestDeck.P} · de ${esc(bestDeck.owner)}</span></div>`:''}
   ${bestP?`<div class="card fact"><span class="lbl">Mejor winrate de jugador (mín. 20)</span><b>${esc(bestP.name)}</b><span class="note">${pct(bestP.wr)} en ${bestP.P}</span></div>`:''}
   ${streak?`<div class="card fact"><span class="lbl">Racha más larga</span><b>${esc(streak.name)}: ${streak.best} victorias seguidas</b><span class="note">contando solo partidas donde jugó</span></div>`:''}
   <div class="card fact"><span class="lbl">Identidad más armada</span><b>${pips(cb[0])} ${esc(GUILDS[cb[0]]||cb[0])}</b><span class="note">${cb[1]} mazos</span></div>
@@ -299,7 +306,7 @@ V.resumen.after=()=>{const S=stats();chart('sess',(s,W,H)=>{const d=S.sessions;i
  s.innerHTML=o})};
 
 /* orden de tablas: toca un título para ordenar; otra vez para invertir */
-const SORT={rank:{k:'elo',d:-1},mazos:{k:'elo',d:-1},own:{k:'P',d:-1},opp:{k:'g',d:-1},col:{k:'P',d:-1}};
+const SORT={cold:{k:'P',d:-1},rank:{k:'elo',d:-1},mazos:{k:'elo',d:-1},own:{k:'P',d:-1},opp:{k:'g',d:-1},col:{k:'P',d:-1}};
 const ASC=new Set(['name','commander','owner','o','c','rank']);
 function sortRows(rows,t,get=(r,k)=>r[k]){const{k,d}=SORT[t];const bad=v=>v==null||v===''||(typeof v==='number'&&!isFinite(v));
  return[...rows].sort((a,b)=>{const x=get(a,k),y=get(b,k);if(bad(x)&&bad(y))return 0;if(bad(x))return 1;if(bad(y))return-1;return(typeof x==='string'?x.localeCompare(y,'es'):x-y)*d})}
@@ -330,7 +337,7 @@ function playerDetail(S,name){const p=S.players.find(x=>x.name===name);if(!p)ret
  <div class="grid" style="margin-bottom:14px">
   <div class="card"><div class="lbl">Partidas · victorias</div><div class="big">${p.P} · ${p.W}</div><span class="note">${pct(p.wr)} de winrate</span></div>
   <div class="card"><div class="lbl">Última partida</div><div class="big">${last?esc(daysAgo(last.date)):'–'}</div><span class="note">${last?fmtD(last.date):''}${last?(last.winner===name?' · la ganó':' · la perdió'):''}</span></div>
-  <div class="card"><div class="lbl">Último mazo</div><b style="display:block;font-size:18px;margin-top:4px">${lastDeck?esc(lastDeck.commander):'–'}</b><span class="note">${lastDeck?pips(lastDeck.colors):''}${lastDeck&&lastDeck.owner!==name?' · de '+esc(lastDeck.owner):''}</span></div>
+  <div class="card"><div class="lbl">Último mazo</div><b style="display:block;font-size:18px;margin-top:4px">${lastDeck?esc(short(lastDeck.commander)):'–'}</b><span class="note">${lastDeck?pips(lastDeck.colors):''}${lastDeck&&lastDeck.owner!==name?' · de '+esc(lastDeck.owner):''}</span></div>
  </div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
  <div class="card"><h3>Colores que juega</h3><p class="note">Cada partida suma los colores de la identidad del mazo.</p>
@@ -351,8 +358,8 @@ V.mazos=()=>{const S=stats(),q=dQ.toLowerCase();const ds=sortRows(S.decks.filter
  </tbody></table></div>`};
 function deckDetail(S,id){const d=S.decks.find(x=>x.id===id);if(!d)return'';
  return`<div class="card" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
- <img class="art" alt="Arte de ${esc(d.commander)}" src="${esc(artUrl(d.commander))}" onerror="this.remove()">
- <div><h2>${esc(d.commander)}</h2><p class="sub">${pips(d.colors)} ${esc(GUILDS[d.colors]||d.colors||'Sin colores')} · de ${esc(d.owner)}${d.ub?' · Universes Beyond':''}${d.retired?' · desarmado':''}</p>
+ ${artHTML(d.commander)}
+ <div><h2>${parts(d.commander).map(esc).join('<br><span class="note" style="font-size:15px">y</span><br>')}</h2><p class="sub">${pips(d.colors)} ${esc(GUILDS[d.colors]||d.colors||'Sin colores')} · de ${esc(d.owner)}${d.ub?' · Universes Beyond':''}${d.retired?' · desarmado':''}</p>
  <p><b>${d.P}</b> partidas · <b>${d.W}</b> victorias · ${pct(d.wr)}${d.elo?` · ELO ${Math.round(d.elo)} (${d.div})`:''}</p>
  <p class="note">Pilotos: ${Object.entries(d.pilots).map(([p,n])=>`${esc(p)} (${n})`).join(', ')||'nadie aún'} · Última vez: ${d.last?fmtD(d.last)+' ('+daysAgo(d.last)+')':'nunca'}</p>
  ${d.list?(/^https?:/.test(d.list)?`<p><a href="${esc(d.list)}" target="_blank" rel="noopener">Ver lista</a></p>`:`<p class="note">Lista: ${esc(d.list)}</p>`):''}
@@ -366,6 +373,12 @@ V.partidas=()=>{const q=gQ.toLowerCase();const all=active();
   o+=`<div class="game"><div class="tags">${m.seats.map(s=>{const dk=deckBy(s.deck),w=s.p===m.winner;return`<div class="tag${w?' w':''}"><b>${w?'♛ ':''}${esc(s.p)}</b><span title="${esc(cmd(s.deck))}">${esc(cmd(s.deck))}${dk&&dk.owner!==s.p?` <span class="own">(de ${esc(dk.owner)})</span>`:''}</span></div>`}).join('')}</div><div class="gside"><button class="btn sm" data-edit="${m.id}">Editar</button><span class="note">${meta}</span></div></div>`});
  return`<h2>Historial</h2><div class="row"><input id="gQ" placeholder="Filtrar por jugador o mazo" value="${esc(gQ)}"><span class="note">${list.length} partidas${list.length>200?' (mostrando las 200 más recientes)':''}</span></div><div class="card">${o||'<p>Sin partidas.</p>'}</div>`};
 
+let selC=null;
+function colorDecks(S,c){const ds=sortRows(S.decks.filter(d=>(d.colors||'?')===c),'cold');
+ if(!ds.length)return'<div class="card"><p class="note" style="margin:0">Nadie tiene un mazo de esta identidad todavía.</p></div>';
+ return`<div class="card scroll"><table><thead><tr>${TH('cold','commander','Commander','')}${TH('cold','owner','Dueño','')}${TH('cold','P','P')}${TH('cold','wr','WR')}<th class="n">Lista</th></tr></thead><tbody>
+ ${ds.map(d=>`<tr><td><a href="#mazos" data-gotod="${esc(d.id)}">${esc(short(d.commander))}</a>${d.ub?' <span class="div">UB</span>':''}${d.retired?' <span class="own">desarmado</span>':''}</td><td>${esc(d.owner)}</td><td class="n">${d.P}</td><td class="n">${pct(d.wr)}</td><td class="n">${d.list&&/^https?:/.test(d.list)?`<a href="${esc(d.list)}" target="_blank" rel="noopener">Ver ↗</a>`:'–'}</td></tr>`).join('')}
+ </tbody></table><p class="note" style="margin:8px 0 0">Toca un commander para verlo en Mazos.</p></div>`}
 V.colores=()=>{const S=stats(),by={};S.decks.forEach(d=>{const c=d.colors||'?';const r=by[c]??={c,n:0,P:0,W:0};r.n++;r.P+=d.P;r.W+=d.W});
  Object.keys(GUILDS).forEach(c=>by[c]??={c,n:0,P:0,W:0});
  const gname=c=>GUILDS[c]||(c==='?'?'Sin colores':c);
@@ -374,7 +387,7 @@ V.colores=()=>{const S=stats(),by={};S.decks.forEach(d=>{const c=d.colors||'?';c
  return`<h2>Identidades de color</h2><p class="sub">Cuántos mazos hay de cada identidad, cuántas veces salió a la mesa y cuánto gana.</p>
  <div class="card" style="margin-bottom:14px"><h3>Colores en mesa (total)</h3><div class="bar" style="height:22px;margin:10px 0">${'WUBRG'.split('').map(c=>`<i style="width:${tot[c]/tt*100}%;background:${COL[c]}" data-tip="${CNAME[c]}: ${tot[c]}"></i>`).join('')}</div>${'WUBRG'.split('').map(c=>`<span class="seat">${pips(c)} ${CNAME[c]} ${tot[c]}</span>`).join('')}</div>
  <div class="card scroll"><table><thead><tr>${TH('col','c','Identidad','')}${TH('col','n','Mazos')}${TH('col','P','Veces jugado')}<th class="hide-s" style="width:30%"></th>${TH('col','wr','WR')}</tr></thead><tbody>
- ${rows.map(r=>`<tr><td>${pips(r.c)} ${esc(gname(r.c))}</td><td class="n">${r.n}</td><td class="n">${r.P}</td><td class="hide-s"><div class="bar"><i style="width:${r.P/maxP*100}%;background:var(--acc)"></i></div></td><td class="n">${pct(r.wr)}</td></tr>`).join('')}
+ ${rows.map(r=>`<tr class="click${r.c===selC?' sel':''}" data-col="${esc(r.c)}"><td>${pips(r.c)} ${esc(gname(r.c))}</td><td class="n">${r.n}</td><td class="n">${r.P}</td><td class="hide-s"><div class="bar"><i style="width:${r.P/maxP*100}%;background:var(--acc)"></i></div></td><td class="n">${pct(r.wr)}</td></tr>${r.c===selC?`<tr class="detrow"><td colspan="5">${colorDecks(S,r.c)}</td></tr>`:''}`).join('')}
  </tbody></table></div>`};
 
 let reto=null;
@@ -396,10 +409,12 @@ V.datos=()=>{const trash=db.matches.filter(m=>m.deleted);
  <section><h3>Papelera (${trash.length})</h3><p class="sub">Las partidas borradas quedan aquí y se pueden recuperar.</p>
  <div class="card">${trash.map(m=>`<div class="game"><span class="note">${fmtD(m.date)}</span><div>${m.seats.map(s=>`<span class="seat ${s.p===m.winner?'w':''}">${esc(s.p)}: ${esc(cmd(s.deck))}</span>`).join('')}</div><button class="btn sm" data-restore="${m.id}">Recuperar</button></div>`).join('')||'<p class="note">Vacía.</p>'}</div></section>`};
 
+let lastView=null;
 function render(){const h=(location.hash||'#resumen').slice(1),v=V[h]?h:'resumen';
  observers.splice(0).forEach(o=>o.disconnect());
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
- document.getElementById('view').innerHTML=V[v]();V[v].after?.()}
+ const el=document.getElementById('view');el.classList.toggle('anim',v!==lastView);lastView=v;
+ el.innerHTML=V[v]();V[v].after?.()}
 let pendingD=null;
 addEventListener('hashchange',()=>{selP=pendingP;pendingP=null;selD=pendingD;pendingD=null;render();if(selD)document.getElementById('row-'+rid(selD))?.scrollIntoView({block:'center'})});
 
@@ -411,6 +426,8 @@ view.addEventListener('click',async e=>{const t=e.target;
  const pr=t.closest('[data-p]');if(pr){pendingP=pr.dataset.p;location.hash='#jugadores';return}
  const pp=t.closest('[data-pp]');if(pp){selP=pp.dataset.pp;selPD=null;render();return}
  const ed=t.closest('[data-editdeck]');if(ed){openDeck(ed.dataset.editdeck);return}
+ const gd=t.closest('[data-gotod]');if(gd){e.preventDefault();dMin=0;dQ='';dOwner='';pendingD=gd.dataset.gotod;location.hash='#mazos';return}
+ const cl=t.closest('[data-col]');if(cl&&!t.closest('a')){selC=selC===cl.dataset.col?null:cl.dataset.col;render();return}
  const dr=t.closest('[data-d]');if(dr){const id=dr.dataset.d;
   if(location.hash!=='#mazos'){dMin=0;dQ='';dOwner='';pendingD=id;location.hash='#mazos'}
   else{selD=selD===id?null:id;render()}return}
@@ -442,10 +459,10 @@ const norm=s=>raw(s).replace(/^the\s+/,'');
 function recentOwn(p,n=4){const out=[],M=active();for(let i=M.length-1;i>=0&&out.length<n;i--){const s=M[i].seats.find(x=>x.p===p);const d=s&&deckBy(s.deck);if(d&&d.owner===p&&!d.retired&&!out.includes(d))out.push(d)}
  if(out.length<n)ownDecks(p).forEach(d=>{if(out.length<n&&!out.includes(d))out.push(d)});return out}
 function suggest(p){const st=seats[p],q=raw((st.text||'').trim()),own=ownDecks(p);
- const starts=d=>norm(d.commander).startsWith(q)||raw(d.commander).startsWith(q);
+ const starts=d=>[d.commander,...parts(d.commander)].some(c=>norm(c).startsWith(q)||raw(c).startsWith(q));
  let list=q?own.filter(starts).slice(0,8):recentOwn(p);
- const exact=q&&own.some(d=>raw(d.commander)===q);
- return list.map(d=>`<button type="button" data-pick="${esc(p)}" data-id="${esc(d.id)}">${esc(d.commander)}</button>`).join('')+(q&&!exact?`<button type="button" class="new" data-pick="${esc(p)}" data-id="__new">＋ Crear "${esc(st.text.trim())}"</button>`:'')}
+ const exact=q&&own.some(d=>raw(d.commander)===q||raw(short(d.commander))===q);
+ return list.map(d=>`<button type="button" data-pick="${esc(p)}" data-id="${esc(d.id)}">${esc(short(d.commander))}</button>`).join('')+(q&&!exact?`<button type="button" class="new" data-pick="${esc(p)}" data-id="__new">＋ Crear "${esc(st.text.trim())}"</button>`:'')}
 function drawSugg(p){const box=dlg.querySelector(`[data-sugg="${CSS.escape(p)}"]`);if(box)box.innerHTML=suggest(p)}
 function drawDlg(){
  const freq=p=>db.matches.filter(m=>m.seats.some(s=>s.p===p)).length;
@@ -476,7 +493,7 @@ dlg.addEventListener('click',e=>{const c=e.target.closest('[data-chip]');if(c){c
   if(pk.dataset.id==='__new'){inp.classList.add('ok');st.isNew=true}
   const i=sel.indexOf(p),next=sel.slice(i+1).find(q=>!seats[q].deck&&!seats[q].isNew);if(next)dlg.querySelector(`[data-seat="${CSS.escape(next)}"]`)?.focus();else inp.blur()}});
 dlg.addEventListener('input',e=>{const p=e.target.dataset.seat;if(!p)return;const st=seats[p];st.text=e.target.value;st.isNew=false;
- const m=ownDecks(p).find(d=>norm(d.commander)===norm(st.text.trim()));st.deck=m?m.id:(st.deck&&cmd(st.deck)===st.text?st.deck:'');
+ const m=ownDecks(p).find(d=>norm(d.commander)===norm(st.text.trim())||norm(short(d.commander))===norm(st.text.trim()));st.deck=m?m.id:(st.deck&&cmd(st.deck)===st.text?st.deck:'');
  e.target.classList.toggle('ok',!!st.deck);const box=dlg.querySelector(`[data-sugg="${CSS.escape(p)}"]`);box.hidden=false;box.innerHTML=suggest(p)});
 dlg.addEventListener('focusin',e=>{const p=e.target.dataset?.seat;if(!p)return;const box=dlg.querySelector(`[data-sugg="${CSS.escape(p)}"]`);if(box.hidden){box.hidden=false;box.innerHTML=suggest(p)}if(seats[p].deck)e.target.select()});
 dlg.addEventListener('pointerdown',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()});
@@ -505,7 +522,7 @@ const ddlg=document.getElementById('ddlg');let dEdit=null,dCols=new Set();
 function drawMana(){document.getElementById('dMana').innerHTML=['W','U','B','R','G','C'].map(c=>`<button type="button" data-mana="${c}" class="${dCols.has(c)?'on':''}" style="background:${COL[c]}" aria-label="${CNAME[c]||'Incoloro'}">${c}</button>`).join('')}
 function openDeck(id){dEdit=id?deckBy(id):null;const d=dEdit||{commander:'',owner:db.players[0],colors:'',ub:false,list:'',retired:false};
  document.getElementById('ddTitle').textContent=dEdit?'Editar mazo':'Nuevo mazo';
- document.getElementById('dCmd').value=d.commander;
+ {const ps=parts(d.commander);document.getElementById('dCmd').value=ps[0]||'';document.getElementById('dCmd2').value=ps[1]||'';setPartner(ps.length>1)}
  document.getElementById('dOwnerSel').innerHTML=db.players.map(p=>`<option ${p===d.owner?'selected':''}>${esc(p)}</option>`).join('');
  dCols=new Set((d.colors||'').split('').filter(Boolean));drawMana();
  document.getElementById('dUB').checked=!!d.ub;document.getElementById('dList').value=d.list||'';document.getElementById('dRet').checked=!!d.retired;
@@ -513,11 +530,14 @@ function openDeck(id){dEdit=id?deckBy(id):null;const d=dEdit||{commander:'',owne
 document.getElementById('dMana').addEventListener('click',e=>{const b=e.target.closest('[data-mana]');if(!b)return;const c=b.dataset.mana;
  if(c==='C'){dCols=dCols.has('C')?new Set():new Set(['C'])}else{dCols.delete('C');dCols.has(c)?dCols.delete(c):dCols.add(c)}drawMana()});
 document.getElementById('dCancel').onclick=()=>ddlg.close();
-document.getElementById('dScry').onclick=async()=>{const m=document.getElementById('dScryMsg'),c=document.getElementById('dCmd').value.trim();if(!c)return;m.textContent='Buscando…';
+function setPartner(on){document.getElementById('dPartWrap').hidden=!on;const b=document.getElementById('dPartBtn');b.textContent=on?'Quitar partner':'＋ Partner';if(!on)document.getElementById('dCmd2').value=''}
+document.getElementById('dPartBtn').onclick=()=>{const on=document.getElementById('dPartWrap').hidden;setPartner(on);if(on)document.getElementById('dCmd2').focus()};
+const dCmdVal=()=>[document.getElementById('dCmd').value.trim(),document.getElementById('dPartWrap').hidden?'':document.getElementById('dCmd2').value.trim()].filter(Boolean).join(' & ');
+document.getElementById('dScry').onclick=async()=>{const m=document.getElementById('dScryMsg'),c=dCmdVal();if(!c)return;m.textContent='Buscando…';
  try{const r=await scry(c);if(!r){m.textContent='No lo encontré en Scryfall.';return}dCols=new Set(r.colors.split(''));drawMana();document.getElementById('dUB').checked=r.ub;m.textContent=`Encontrado: ${r.found.join(' + ')}${r.ub?' · UB':''}`}
  catch(e){m.textContent='Scryfall no responde desde aquí.'}};
 document.getElementById('dform').addEventListener('submit',async e=>{e.preventDefault();
- const commander=document.getElementById('dCmd').value.trim(),owner=document.getElementById('dOwnerSel').value;if(!commander)return;
+const commander=dCmdVal(),owner=document.getElementById('dOwnerSel').value;if(!commander)return;
  const colors='WUBRGC'.split('').filter(c=>dCols.has(c)).join('');
  const d={id:dEdit?.id||slug(owner)+'/'+slug(commander),commander,owner,colors,ub:document.getElementById('dUB').checked,list:document.getElementById('dList').value.trim(),retired:document.getElementById('dRet').checked};
  if(!dEdit&&deckBy(d.id)){document.getElementById('dScryMsg').textContent=`${owner} ya tiene ese mazo.`;return}
@@ -546,7 +566,6 @@ document.getElementById('verBtn').onclick=async()=>{cdlg.showModal();const box=d
 (async()=>{
  try{await load()}catch(e){console.error(e);note('No se pudo conectar a la base de datos: '+(e.message||e),0);if(sb)return}
  render();
- if(sb)document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&!dlg.open&&!ddlg.open&&!(pTab==='lib'&&location.hash==='#jugadores')){try{await load();render()}catch(e){}}});
 })();
 }
 </script>

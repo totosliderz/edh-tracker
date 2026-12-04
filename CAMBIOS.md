@@ -1,5 +1,17 @@
 # Historial de versiones del EDH Tracker
 
+## v2.0 · 04/12/2026
+- nueva pestaña Biblioteca en el perfil de cada jugador: su repisa de mazos de Moxfield con listas, cartas en la mira, wishlists con precio Card Kingdom y tierlist
+- cada jugador conecta su biblioteca pegando el link de su perfil de Moxfield o de Archidekt; se actualiza con un botón
+- en la biblioteca, cada mazo muestra sus partidas y winrate del tracker
+- función en Supabase (moxfield) que lee Moxfield y Archidekt desde el servidor, con marcador de respaldo si Moxfield la bloquea
+- mazos con dos commanders (partner): botón "+ Partner" al crear o editar un mazo, y el arte muestra a los dos lado a lado (también en la Biblioteca)
+- nombres completos para los mazos partner: Jeska & Ardenn, Frodo & Sam, Malcolm & Breeches, Okaun & Zndrsplt y Sixth Doctor & Peri Brown
+- la página ya no se recarga sola al volver a la pestaña (alt-tab); para ver partidas nuevas se recarga el navegador
+- ordenar tablas o abrir un mazo ya no hace parpadear la página
+- en Colores, al tocar una identidad se despliegan sus mazos con dueño, partidas, winrate y link a la lista
+- se quita el subtítulo "Commander del grupo" del título
+
 ## v1.3 · 25/11/2026
 - se corrige error al borrar o editar partidas (permisos del historial de cambios en la base de datos)
 - en el perfil de cada jugador, sus mazos se abren dentro de la lista sin salir del perfil

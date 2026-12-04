@@ -106,6 +106,7 @@ border:3px solid #120c08;box-shadow:0 6px 18px rgba(0,0,0,.55);transition:transf
 .card img{width:100%;height:100%;object-fit:cover;display:block}
 .front{position:absolute;left:0;right:0;top:58px;bottom:0;z-index:2;border-radius:0 0 6px 6px;overflow:hidden;
 background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 14px 22px rgba(0,0,0,.55)}
+.arts2{display:flex;width:100%;height:100%;gap:2px}.arts2 img{flex:1 1 0;min-width:0;width:50%!important}
 .front img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
 .front::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.9));pointer-events:none}
 .cmd{position:absolute;left:10px;right:10px;bottom:9px;z-index:1;font:700 13px/1.2 Cinzel,serif;color:var(--gold);text-align:left;text-shadow:0 1px 2px #000}
@@ -335,6 +336,10 @@ const COL = {W:'#efe1ae',U:'#2f6fc4',B:'#4b3c5e',R:'#c8382c',G:'#2f8a48',C:'#9c9
 const GLOW = {W:'#ffe9a3',U:'#5aa8ff',B:'#b48cff',R:'#ff6a3d',G:'#6fe08a',C:'#d8d2c6'};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const img = (n, v) => 'https://api.scryfall.com/cards/named?fuzzy=' + encodeURIComponent(String(n).split(' // ')[0]) + '&format=image&version=' + v;
+// arte del commander; si el mazo tiene partner, muestra los dos lado a lado
+const arts = (d, lazy) => (d.cmd && d.cmd.length > 1)
+  ? `<span class="arts2">${d.cmd.slice(0, 2).map(c => `<img${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(img(c, 'art_crop'))}" onerror="this.style.visibility='hidden'">`).join('')}</span>`
+  : `<img${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()">`;
 const fmtDate = d => { if (!d) return ''; const [y,m,dd] = d.slice(0,10).split('-').map(Number); return new Date(y, m-1, dd).toLocaleDateString('es-CL', {day:'numeric', month:'short', year:'numeric'}); };
 const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const TARGET = '<svg class="tg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>';
@@ -456,7 +461,7 @@ function boxHTML(d) {
     <button class="box${openId === d.id ? ' open' : ''}" type="button" aria-expanded="${openId === d.id}" aria-label="${esc(d.name)}: ver lista">
       <div class="inner"></div>
       <div class="cards">${d.picks.map((c, i) => `<div class="card k${i}"><img loading="lazy" alt="" src="${esc(img(c, 'normal'))}" onerror="this.remove()"></div>`).join('')}</div>
-      <div class="front"><img alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()">
+      <div class="front">${arts(d)}
         <div class="pips">${d.ci.map(c => `<span class="pip" style="background:${COL[c]}"></span>`).join('')}</div>
         <div class="cmd">${d.cmd.map(esc).join(' &amp; ')}</div></div>
       <div class="lid"><span>${esc(d.name)}</span></div>
@@ -513,7 +518,7 @@ function renderCrypt() {
   document.getElementById('gcount').textContent = '(' + all.length + ')';
   document.getElementById('ghosts').innerHTML = all.map(d => `<div class="ghost">
     <button class="gbtn" type="button" data-move="${esc(d.id)}" data-to="shelf" title="Pasar ${esc(d.name)} a armados">
-      <div class="gbox"><img loading="lazy" alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()"><div class="gl">${esc(d.name)}</div><div class="gh">Pasar a armados</div></div>
+      <div class="gbox">${arts(d, true)}<div class="gl">${esc(d.name)}</div><div class="gh">Pasar a armados</div></div>
       ${esc(d.cmd.join(' & '))}<br>${fmtDate(d.upd)}</button>
     <a class="mx" href="${esc(deckUrl(d))}" target="_blank" rel="noopener">ver en ${deckSrc(d)}</a></div>`).join('');
 }
@@ -902,7 +907,7 @@ const defTiers = () => ({ret: false, rows: [['S', 0], ['A', 1], ['B', 2], ['C', 
 if (!S.tl) S.tl = defTiers();
 const tiersEl = document.getElementById('tiers'), pool = document.getElementById('tpool');
 const tileHTML = d => { d = prep(d); const r = stOf(d.id) !== 'shelf';
-  return `<div class="tile${r ? ' ret' : ''}" data-did="${esc(d.id)}" style="--c1:${d.c1};--c2:${d.c2}" title="${esc(d.name)} — ${esc(d.cmd.join(' & '))}"><img alt="" src="${esc(img(d.cmd[0], 'art_crop'))}" onerror="this.remove()"><span>${esc(d.name)}</span></div>`; };
+  return `<div class="tile${r ? ' ret' : ''}" data-did="${esc(d.id)}" style="--c1:${d.c1};--c2:${d.c2}" title="${esc(d.name)} — ${esc(d.cmd.join(' & '))}">${arts(d)}<span>${esc(d.name)}</span></div>`; };
 function renderTier() {
   const tl = S.tl, ranked = new Set(tl.rows.flatMap(r => r.d));
   document.getElementById('tret').checked = !!tl.ret;
