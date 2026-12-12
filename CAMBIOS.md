@@ -1,5 +1,10 @@
 # Historial de versiones del EDH Tracker
 
+## v2.3 · 12/12/2026
+- si la base de datos no responde (o tarda más de 10 segundos), la página muestra las últimas stats guardadas en ese navegador, con un aviso que dice de qué fecha son y un botón para reintentar
+- sin conexión no se pueden agregar, editar ni borrar partidas, mazos, jugadores ni paseos; el botón + Partida queda apagado hasta que vuelva la conexión
+- si la base de datos responde tarde, la página cambia sola a los datos al día sin recargar
+
 ## v2.2 · 12/12/2026
 - pegar varias partidas de una vez: en "+ Partida" → "📋 Pegar varias", se pega el texto del chat (commanders, ganador con W y fecha) y se arma cada partida sola
 - el jugador sale del dueño del mazo; los commanders con varios dueños (Ashling, Azula, Omnath, Hearthhull, Frodo/Sam…) se resuelven por descarte dentro de la partida

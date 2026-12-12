@@ -116,6 +116,10 @@ tr.click.sel td{background:var(--panel2);font-weight:600}
 label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk input{width:22px;min-height:22px}
 .ptabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.ptabs .chip{display:inline-flex;align-items:center;gap:8px}.ptabs svg{width:18px;height:18px;flex:none}
 .libframe{display:block;width:100%;height:max(620px,calc(100dvh - 210px));border:0;border-radius:16px;background:#1a120d;box-shadow:0 10px 30px #0005}
+.offbar{width:min(calc(100% - 2*max(4vw,14px)),1176px);box-sizing:border-box;margin:8px auto 0;padding:10px 14px;font-size:14px;border:1px solid var(--acc);border-radius:12px;background:var(--panel);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.offbar b{color:var(--acc)}
+.offbar button{font:600 13px Inter,sans-serif;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;min-height:32px;padding:0 12px;cursor:pointer;margin-left:auto}
+.fab:disabled{opacity:.45;cursor:not-allowed}
 .status{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--mut)}
 .imatch{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}.imatch.bad{border-color:var(--acc)}.imatch.off{opacity:.55}
 .iseat{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.6fr) 44px 36px;gap:6px;align-items:center}.iseat input,.iseat select{min-width:0;width:100%}
@@ -132,6 +136,7 @@ label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk inp
 <header>
  <div class="top"><h1><span class="logo" aria-hidden="true"><i style="background:var(--mW)"></i><i style="background:var(--mU)"></i><i style="background:var(--mB)"></i><i style="background:var(--mR)"></i><i style="background:var(--mG)"></i></span>EDH Tracker</h1><span class="note" id="savedNote"></span><div class="evwrap"><button class="btn evbtn" id="evBtn" aria-haspopup="true" aria-expanded="false"></button><div class="evmenu" id="evMenu" hidden></div></div></div>
  <div class="evbar" id="evBar" hidden></div>
+ <div class="offbar" id="offBar" role="status" hidden></div>
  <nav class="tabs" id="tabs">
   <a href="#resumen">Resumen</a><a href="#ranking">Ranking</a><a href="#jugadores">Jugadores</a><a href="#mazos">Mazos</a><a href="#partidas">Partidas</a><a href="#colores">Colores</a><a href="#retos">Retos</a><a href="#datos">Datos</a>
  </nav>
@@ -188,23 +193,33 @@ label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk inp
 const seed=JSON.parse(document.getElementById('seed').textContent);
 const GUILDS=seed.guilds;
 const CFG=window.EDH_CONFIG||{};
-const sb=(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl.trim().replace(/\/(rest\/v1)?\/?$/,''),CFG.supabaseKey.trim()):null;
+const REMOTE=!!(CFG.supabaseUrl&&CFG.supabaseKey);           // hay claves: los datos viven en Supabase (aunque no responda)
+const sb=(REMOTE&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl.trim().replace(/\/(rest\/v1)?\/?$/,''),CFG.supabaseKey.trim()):null;
 const KEY='edh-tracker-v2';
+/* copia de la última carga buena de Supabase, para mostrar algo cuando no responde */
+const CACHE_KEY='edh-cache-v1',LOAD_TIMEOUT=10000;
+let offline=null;                                              // null = en línea o modo local; {at} = mostrando datos guardados
+const saveCache=()=>{try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:new Date().toISOString(),db}))}catch(e){}};
+const readCache=()=>{try{const c=JSON.parse(localStorage.getItem(CACHE_KEY));return c&&c.db&&c.db.matches?c:null}catch(e){return null}};
+const OFF_MSG='Sin conexión: no se puede guardar hasta que vuelva la base de datos.';
 let db={players:[],decks:[],matches:[],ideas:[]};
 
 const note=(t,ms=2500)=>{const n=document.getElementById('savedNote');n.textContent=t;clearTimeout(note.t);if(ms)note.t=setTimeout(()=>n.textContent='',ms)};
-const saveLocal=()=>{if(sb)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const saveLocal=()=>{if(REMOTE){if(!offline)saveCache();return}try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const fromRow=r=>({id:r.id,date:r.played_on,turns:r.turns,dur:r.duration_min,winner:r.winner,seats:r.seats,deleted:!!r.deleted_at});
 const deckFromRow=r=>({id:r.id,commander:r.commander,owner:r.owner,colors:r.colors||'',ub:r.ub,list:r.list_url||'',retired:r.retired});
 
 const DEFAULT_EVENTS=[{id:1,name:'#1 GP LIMACHE 2025',start:'2025-08-08',end:'2025-08-10'},{id:2,name:'#2 GP TUNQUEN 2026',start:'2026-04-30',end:'2026-05-02'},{id:3,name:'#3 GP RAPEL 2026',start:'2026-10-09',end:'2026-10-12'}];
+async function loadRemote(){
+ if(!sb)throw new Error('no cargó la librería de Supabase');
+ const q=t=>sb.from(t).select('*').then(({data,error})=>{if(error)throw error;return data});
+ const[pl,dk,mt,id]=await Promise.all([q('players'),q('decks'),sb.from('matches').select('*').order('id').then(({data,error})=>{if(error)throw error;return data}),q('ideas')]);
+ const d={players:pl.map(p=>p.name),decks:dk.map(deckFromRow),matches:mt.map(fromRow),ideas:id.map(i=>({name:i.name,rule:i.rule,type:i.kind}))};
+ const ev=await sb.from('events').select('*').order('start_date');d.events=ev.error?null:ev.data.map(r=>({id:r.id,name:r.name,start:r.start_date,end:r.end_date}));
+ return d}
 async function load(){
- if(sb){
-  const q=t=>sb.from(t).select('*').then(({data,error})=>{if(error)throw error;return data});
-  const[pl,dk,mt,id]=await Promise.all([q('players'),q('decks'),sb.from('matches').select('*').order('id').then(({data,error})=>{if(error)throw error;return data}),q('ideas')]);
-  db={players:pl.map(p=>p.name),decks:dk.map(deckFromRow),matches:mt.map(fromRow),ideas:id.map(i=>({name:i.name,rule:i.rule,type:i.kind}))};
-  const ev=await sb.from('events').select('*').order('start_date');db.events=ev.error?null:ev.data.map(r=>({id:r.id,name:r.name,start:r.start_date,end:r.end_date}));
- }else{
+ if(REMOTE){db=await loadRemote();offline=null;saveCache()}
+ else{
   let l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   db=l&&l.matches?l:structuredClone({players:seed.players,decks:seed.decks,matches:seed.matches,ideas:seed.ideas});
   db.events??=structuredClone(DEFAULT_EVENTS);
@@ -212,28 +227,33 @@ async function load(){
 }
 const store={
  async saveEvent(ev){
+  if(offline)throw new Error(OFF_MSG);
   if(sb){const row={name:ev.name,start_date:ev.start,end_date:ev.end};
    const r=ev.id?await sb.from('events').update(row).eq('id',ev.id).select().single():await sb.from('events').insert(row).select().single();
    if(r.error)throw r.error;ev={id:r.data.id,name:r.data.name,start:r.data.start_date,end:r.data.end_date}}
   else if(!ev.id)ev.id=Math.max(0,...db.events.map(x=>x.id))+1;
   const i=db.events.findIndex(x=>x.id===ev.id);i>=0?db.events[i]=ev:db.events.push(ev);db.events.sort((a,b)=>a.start.localeCompare(b.start));saveLocal();return ev},
  async saveMatch(m){
+  if(offline)throw new Error(OFF_MSG);
   if(sb){const row={played_on:m.date,turns:m.turns||null,duration_min:m.dur||null,winner:m.winner,seats:m.seats};
    const r=m.id?await sb.from('matches').update(row).eq('id',m.id).select().single():await sb.from('matches').insert(row).select().single();
    if(r.error)throw r.error;m=fromRow(r.data)}
   else if(!m.id)m.id=Math.max(0,...db.matches.map(x=>x.id))+1;
   const i=db.matches.findIndex(x=>x.id===m.id);i>=0?db.matches[i]=m:db.matches.push(m);saveLocal();return m},
  async setDeleted(id,flag){
+  if(offline)throw new Error(OFF_MSG);
   if(sb){const r=await sb.from('matches').update({deleted_at:flag?new Date().toISOString():null}).eq('id',id);if(r.error)throw r.error}
   db.matches.find(x=>x.id===id).deleted=flag;saveLocal()},
  async saveDeck(d){
+  if(offline)throw new Error(OFF_MSG);
   if(sb){const r=await sb.from('decks').upsert({id:d.id,commander:d.commander,owner:d.owner,colors:d.colors,ub:!!d.ub,list_url:d.list||null,retired:!!d.retired});if(r.error)throw r.error}
   const i=db.decks.findIndex(x=>x.id===d.id);i>=0?db.decks[i]=d:db.decks.push(d);saveLocal()},
  async addPlayer(n){
+  if(offline)throw new Error(OFF_MSG);
   if(sb){const r=await sb.from('players').insert({name:n});if(r.error)throw r.error}
   db.players.push(n);saveLocal()}
 };
-const safe=async f=>{try{return await f()}catch(e){console.error(e);note('Error al guardar: '+(e.message||e),6000);throw e}};
+const safe=async f=>{try{return await f()}catch(e){console.error(e);note(offline?OFF_MSG:'Error al guardar: '+(e.message||e),6000);throw e}};
 
 /* ================= utilidades ================= */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -442,11 +462,11 @@ V.retos=()=>{const g=db.ideas.filter(i=>i.type==='General'),p=db.ideas.filter(i=
 
 let scanLog='';
 V.datos=()=>{const trash=db.matches.filter(m=>m.deleted);
- return`<h2>Datos</h2><p class="sub">${sb?'Conectado a la base de datos compartida: todo lo que se agrega o edita lo ven todos.':'Modo local: los datos viven solo en este navegador. Al poner las claves de Supabase en config.js, todos comparten los mismos datos.'} <span class="status">${sb?'En línea':'Local'}</span></p>
+ return`<h2>Datos</h2><p class="sub">${offline?`Sin conexión con la base de datos: estás viendo los datos guardados el ${esc(fmtAt(offline.at))}. No se puede agregar ni editar nada hasta que vuelva.`:REMOTE?'Conectado a la base de datos compartida: todo lo que se agrega o edita lo ven todos.':'Modo local: los datos viven solo en este navegador. Al poner las claves de Supabase en config.js, todos comparten los mismos datos.'} <span class="status">${offline?'Sin conexión':REMOTE?'En línea':'Local'}</span></p>
  <div class="grid">
  <div class="card"><h3>Universes Beyond y colores</h3><p class="note">Revisa cada commander en Scryfall: marca UB si la carta nació en un set UB, y completa colores donde falten. Tarda ~30 s.</p><button class="btn" id="scanAll">Detectar en todos los mazos</button><p class="note" id="scanMsg">${esc(scanLog)}</p></div>
  <div class="card"><h3>Exportar</h3><p class="note">Copia todo (partidas, mazos, jugadores) como JSON, de respaldo.</p><button class="btn" id="copyJ">Copiar JSON</button></div>
- ${sb?'':`<div class="card"><h3>Volver a la planilla</h3><p class="note">Descarta cambios locales y vuelve a las ${seed.matches.length} partidas importadas.</p><button class="btn" id="resetJ">Restaurar</button></div>`}
+ ${REMOTE?'':`<div class="card"><h3>Volver a la planilla</h3><p class="note">Descarta cambios locales y vuelve a las ${seed.matches.length} partidas importadas.</p><button class="btn" id="resetJ">Restaurar</button></div>`}
  </div>
  <section><h3>Papelera (${trash.length})</h3><p class="sub">Las partidas borradas quedan aquí y se pueden recuperar.</p>
  <div class="card">${trash.map(m=>`<div class="game"><span class="note">${fmtD(m.date)}</span><div>${m.seats.map(s=>`<span class="seat ${s.p===m.winner?'w':''}">${esc(s.p)}: ${esc(cmd(s.deck))}</span>`).join('')}</div><button class="btn sm" data-restore="${m.id}">Recuperar</button></div>`).join('')||'<p class="note">Vacía.</p>'}</div></section>`};
@@ -480,7 +500,7 @@ view.addEventListener('click',async e=>{const t=e.target;
  if(t.id==='rollR'){const g=db.ideas.filter(i=>i.type==='General'),p=db.ideas.filter(i=>i.type==='Particular');reto={g:g[Math.random()*g.length|0],p:p[Math.random()*p.length|0]};render()}
  if(t.id==='copyJ'){navigator.clipboard.writeText(JSON.stringify(db)).then(()=>note('JSON copiado'),()=>note('No se pudo copiar'))}
  if(t.id==='resetJ'){if(t.dataset.sure){localStorage.removeItem(KEY);await load();render()}else{t.dataset.sure=1;t.textContent='Toca otra vez para confirmar'}}
- if(t.id==='scanAll'){t.disabled=true;const msg=document.getElementById('scanMsg');const changed=[],fail=[];
+ if(t.id==='scanAll'){if(offline){note(OFF_MSG,6000);return}t.disabled=true;const msg=document.getElementById('scanMsg');const changed=[],fail=[];
   for(const[i,d]of db.decks.entries()){msg.textContent=`Revisando ${i+1}/${db.decks.length}: ${d.commander}`;
    try{const r=await scry(d.commander);if(!r){fail.push(d.commander);continue}
     const nd={...d,ub:r.ub,colors:d.colors||r.colors};if(nd.ub!==d.ub||nd.colors!==d.colors){await store.saveDeck(nd);changed.push(`${d.commander}${nd.ub!==d.ub?(nd.ub?' → UB':' → no UB'):''}${nd.colors!==d.colors?' → '+nd.colors:''}`)}}
@@ -514,7 +534,7 @@ function drawDlg(){
   return`<div class="seatrow"><b>${esc(p)}</b><div style="display:grid;gap:6px"><input data-seat="${esc(p)}" class="${st.deck?'ok':''}" value="${esc(st.text||'')}" placeholder="Escribe el commander…" autocomplete="off" autocapitalize="words"><div class="sugg" data-sugg="${esc(p)}" ${st.deck?'hidden':''}>${st.deck?'':suggest(p)}</div></div><button type="button" class="crown ${winner===p?'on':''}" data-win="${esc(p)}" aria-label="Ganó ${esc(p)}">♛</button></div>`}).join('')
   +(sel.length?'<p class="note" style="margin:0">Toca la corona del que ganó. Aparecen los últimos 4 mazos de cada uno; escribe las primeras letras para buscar.</p>':'');
 }
-function openDlg(id=null){editId=id;const m=id!=null?db.matches.find(x=>x.id===id):null;
+function openDlg(id=null){if(offline){note(OFF_MSG,6000);return}editId=id;const m=id!=null?db.matches.find(x=>x.id===id):null;
  sel=m?m.seats.map(s=>s.p):[];seats=m?Object.fromEntries(m.seats.map(s=>[s.p,{deck:s.deck,text:cmd(s.deck)}])):{};winner=m?.winner||null;
  document.getElementById('fDate').value=m?.date||todayISO();document.getElementById('fTurns').value=m?.turns||'';document.getElementById('fDur').value=fmtDur(m?.dur);
  document.getElementById('dlgTitle').textContent=m?'Editar partida':'Nueva partida';
@@ -733,7 +753,7 @@ document.getElementById('iSave').onclick=async e=>{const btn=e.currentTarget,msg
 /* ================= editar mazo ================= */
 const ddlg=document.getElementById('ddlg');let dEdit=null,dCols=new Set();
 function drawMana(){document.getElementById('dMana').innerHTML=['W','U','B','R','G','C'].map(c=>`<button type="button" data-mana="${c}" class="${dCols.has(c)?'on':''}" style="background:${COL[c]}" aria-label="${CNAME[c]||'Incoloro'}">${c}</button>`).join('')}
-function openDeck(id){dEdit=id?deckBy(id):null;const d=dEdit||{commander:'',owner:db.players[0],colors:'',ub:false,list:'',retired:false};
+function openDeck(id){if(offline){note(OFF_MSG,6000);return}dEdit=id?deckBy(id):null;const d=dEdit||{commander:'',owner:db.players[0],colors:'',ub:false,list:'',retired:false};
  document.getElementById('ddTitle').textContent=dEdit?'Editar mazo':'Nuevo mazo';
  {const ps=parts(d.commander);document.getElementById('dCmd').value=ps[0]||'';document.getElementById('dCmd2').value=ps[1]||'';setPartner(ps.length>1)}
  document.getElementById('dOwnerSel').innerHTML=db.players.map(p=>`<option ${p===d.owner?'selected':''}>${esc(p)}</option>`).join('');
@@ -813,11 +833,29 @@ document.getElementById('verBtn').onclick=async()=>{cdlg.showModal();const box=d
   if(open)o+='</ul>';box.innerHTML=o||'<p class="note">Todavía no hay versiones registradas.</p>'}
  catch(e){box.innerHTML=`<p class="note">Versión actual: v${esc(VER)}. El historial completo está en CAMBIOS.md del repositorio.</p>`}};
 
+/* ================= sin conexión ================= */
+const fmtAt=iso=>{const d=new Date(iso),z=n=>String(n).padStart(2,'0');return isNaN(d)?'?':`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} a las ${z(d.getHours())}:${z(d.getMinutes())}`};
+const offBar=document.getElementById('offBar'),addBtn=document.getElementById('addBtn');
+function goOffline(at){offline={at};
+ offBar.innerHTML=`<span><b>Sin conexión con la base de datos.</b> Mostrando los datos guardados el ${esc(fmtAt(at))}. No se pueden agregar ni editar partidas hasta que vuelva la conexión.</span><button type="button" onclick="location.reload()">Reintentar</button>`;
+ offBar.hidden=false;addBtn.disabled=true;addBtn.title=OFF_MSG;paintEvent();render()}
+function goOnline(){offline=null;offBar.hidden=true;offBar.innerHTML='';addBtn.disabled=false;addBtn.title=''}
+
 /* ================= inicio ================= */
 (async()=>{
  paintEvent();
- try{await load()}catch(e){console.error(e);note('No se pudo conectar a la base de datos: '+(e.message||e),0);if(sb)return}
- paintEvent();render();
+ if(!REMOTE){await load();paintEvent();render();return}
+ // Supabase: si falla o tarda más de LOAD_TIMEOUT, muestra la última copia guardada
+ const p=loadRemote();
+ let tm;const timer=new Promise((_,no)=>tm=setTimeout(()=>no(new Error('la base de datos no respondió a tiempo')),LOAD_TIMEOUT));
+ try{db=await Promise.race([p,timer]);clearTimeout(tm);saveCache();paintEvent();render();return}
+ catch(e){console.error(e);
+  const c=readCache();
+  if(!c){note('No se pudo conectar a la base de datos: '+(e.message||e),0);
+   document.getElementById('view').innerHTML=`<section><div class="card"><h3>Sin conexión</h3><p class="note">No se pudo cargar la base de datos y este navegador no tiene datos guardados todavía. Prueba de nuevo en un rato.</p><button class="btn" onclick="location.reload()">Reintentar</button></div></section>`}
+  else{db=c.db;goOffline(c.at)}}
+ // si la respuesta llega tarde, cambia a los datos nuevos sin recargar
+ p.then(d=>{db=d;saveCache();goOnline();note('Conexión recuperada: datos al día');paintEvent();render()},()=>{});
 })();
 }
 </script>
