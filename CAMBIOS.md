@@ -1,5 +1,10 @@
 # Historial de versiones del EDH Tracker
 
+## v2.2 · 11/12/2026
+- si la base de datos no responde (o tarda más de 10 segundos), la página muestra las últimas stats guardadas en ese navegador, con un aviso que dice de qué fecha son y un botón para reintentar
+- sin conexión no se pueden agregar, editar ni borrar partidas, mazos, jugadores ni paseos; el botón + Partida queda apagado hasta que vuelva la conexión
+- si la base de datos responde tarde, la página cambia sola a los datos al día sin recargar
+
 ## v2.1 · 04/12/2026
 - filtro de paseos (GP) arriba a la derecha: botón Global o un paseo, y todas las stats, rankings e historial muestran solo las partidas de esas fechas
 - se pueden agregar y editar paseos con nombre y fechas; vienen cargados #1 GP Limache 2025, #2 GP Tunquén 2026 y #3 GP Rapel 2026
