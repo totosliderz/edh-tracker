@@ -1,0 +1,40 @@
+# EDH Tracker — instrucciones para Claude
+
+Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, simple y directo. Versión en `version.js`; historial en `CAMBIOS.md`.
+
+## Dónde vive
+- Página: https://totosliderz.github.io/edh-tracker/ (GitHub Pages desde `main`; cada push se publica solo).
+- Repo `totosliderz/edh-tracker` **público**: nunca subir secretos ni la clave `service_role`. `config.js` (URL + anon key) sí puede ir.
+- Supabase gratis, proyecto `gllnbrjcljdvwncghnyc`. Sin login a propósito.
+- `index.html` es toda la app (trae copia de la planilla para modo local si `config.js` está vacío). `library.html` = Biblioteca (ver README). `schema.sql` es solo referencia; `seed.sql` ya se corrió.
+
+## Base de datos
+- `players`(name). `decks`(id, commander, owner, colors, ub, list_url, retired): id = `dueño/slug-del-commander`, no cambia al renombrar; colors en orden WUBRG, `C` = incoloro; partners = nombres oficiales unidos con ` & ` (la app los muestra cortos).
+- `matches`(id, played_on, turns, duration_min, winner, seats jsonb `[{p, deck}]`, deleted_at): borrar = papelera.
+- `events` = paseos/GP. `ideas` = retos.
+- `matches_history`/`decks_history` los llena el trigger `log_change()`, que debe ser **security definer** (si no, falla editar/borrar).
+- RLS: la web lee, agrega y edita, pero no borra filas.
+
+## Reglas (decididas por Toto)
+- La página no se recarga sola.
+- Corte de día a las **6 am**: antes cuenta para el día anterior.
+- Agregar partida: botones de jugador fijos; caja de mazo muestra los últimos 4 mazos **propios** y filtra por **inicio** de lo escrito; corona al ganador; turnos y duración (hh:mm) opcionales.
+- ELO jugador (W+25)/(P+100)×5000; mazo (W+5)/(P+20)×5000.
+- Divisiones: Challenger ≥1650, Diamond ≥1500, Platinum ≥1350, Gold ≥1200, Silver ≥1120, Bronze.
+- Tablas ordenables tocando el título; detalles se abren dentro de la lista sin saltar arriba.
+- Filtro de paseos (🌐 Global, arriba a la derecha): #1 GP Limache 2025 (8–10/8/2025), #2 GP Tunquén 2026 (30/4–2/5/2026), #3 GP Rapel 2026 (9–12/10/2026).
+- UB: Scryfall `!"nombre" is:ub not:reprint` (ya no imprimen el triángulo) + corrección a mano.
+- Estilo: verde petróleo oscuro + cobre, pips WUBRG, Beleren títulos, Inter texto, modo claro/oscuro en el banner.
+- Jugadores: Toto, Rama, Pipe, Mella, Rodo, Nico, Chino, Berni, Jose, Feli, Simi, Cami, Leo, Cesar.
+
+## Flujo de trabajo
+1. Al terminar, anota en `.cambios` (ignorado por git) qué funcionalidad cambió: palabras simples, una línea por cambio, sin nombres de archivo.
+2. Toto hace commit con mensaje `.` en GitHub Desktop; los hooks arman el mensaje, suben la versión y escriben `CAMBIOS.md`. Salto grande: pon la versión nueva en `version.js` antes.
+3. Cada PC necesita una vez `git config core.hooksPath .githooks`.
+- Cambios de BD: dale a Toto **solo el SQL nuevo** para el SQL Editor, nunca `schema.sql` entero; igual actualiza `schema.sql`.
+- Partidas por chat: 4 commanders, ganador con "W", fecha. Deduce jugador por dueño del mazo; commanders con varios dueños (Ashling, Hearthhull, Azula, Omnath, Frodo/Sam) se resuelven por descarte en la partida. Si es ambiguo, pregunta antes de subir.
+
+## Otros
+- Workflow `mantener-supabase.yml` evita la pausa de Supabase; GitHub lo apaga tras 60 días sin commits (reactivar en Actions).
+- Sin respaldos automáticos: Datos → "Copiar JSON".
+- Pendiente: mostrar últimas stats guardadas si Supabase no responde; importar partidas pegando texto.
