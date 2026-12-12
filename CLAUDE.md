@@ -11,7 +11,7 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
   - `css/estilos.css`: todos los estilos.
   - `js/planilla.js`: copia de la planilla (modo local si `config.js` está vacío) y nombres de gremios. Grande: no leer salvo que haga falta.
   - `js/base.js`: datos, Supabase, guardar, utilidades, `stats()`, gráficos y orden de tablas. Va primero.
-  - Una pestaña por archivo: `js/resumen.js`, `ranking.js`, `jugadores.js`, `mazos.js`, `partidas.js`, `colores.js`, `retos.js` (incluye ventana de reto), `datos.js` (datos curiosos; también arma las medallas del perfil de jugador).
+  - Una pestaña por archivo: `js/resumen.js`, `ranking.js`, `jugadores.js`, `mazos.js`, `partidas.js`, `colores.js`, `retos.js` (incluye ventana de reto), `datos.js` (datos curiosos; también arma las medallas del perfil de jugador), `logros.js` (logros que se ganan, en el perfil; usa todas las partidas sin filtro de paseo).
   - `js/navegacion.js`: render de la pestaña y clics dentro de la vista. `js/form-partida.js`, `js/importar.js`, `js/form-mazo.js`: ventanas. `js/ajustes.js`: ventana de ajustes (engranaje junto a "Hecho por Toto": UB, copiar JSON, papelera). `js/app.js`: paseos, tema, versión e inicio (va al final).
   - Son scripts normales que comparten variables globales: el orden en `index.html` importa y no se pueden repetir nombres entre archivos.
 - `library.html` = Biblioteca (ver README). `schema.sql` es solo referencia; `seed.sql` ya se corrió.

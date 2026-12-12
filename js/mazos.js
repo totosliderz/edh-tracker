@@ -2,7 +2,7 @@
 let dOwner='',dQ='',dMin=1,selD=null;
 V.mazos=()=>{const S=stats(),q=dQ.toLowerCase();const ds=sortRows(S.decks.filter(d=>d.P>=dMin&&(!dOwner||d.owner===dOwner)&&(!q||d.commander.toLowerCase().includes(q))),'mazos');
  const owners=[...new Set(db.decks.map(d=>d.owner))].sort();
- return`<h2>Mazos</h2><p class="sub">ELO de mazo como en tu planilla: suavizado con 20 partidas al 25%. Divisiones: Challenger ≥1650, Diamond ≥1500, Platinum ≥1350, Gold ≥1200, Silver ≥1120.</p>
+ return`<div class="elohead"><h2>Mazos</h2>${eloBtn()}</div><p class="sub">${eloReal?'ELO real del mazo: cada partida, en orden de fecha, el mazo ganador le gana a cada mazo de la mesa. Todos parten en 1500.':'ELO de mazo como en tu planilla: suavizado con 20 partidas al 25%.'}</p>
  <div class="row"><input id="dQ" placeholder="Buscar commander" value="${esc(dQ)}"><select id="dOwner"><option value="">Todos los dueños</option>${owners.map(o=>`<option ${o===dOwner?'selected':''}>${esc(o)}</option>`).join('')}</select>
  <select id="dMin">${[1,5,10,20].map(n=>`<option value="${n}" ${n===dMin?'selected':''}>Mín. ${n} partidas</option>`).join('')}<option value="0" ${dMin===0?'selected':''}>Incluir sin jugar</option></select><button class="btn sm" id="newDeck">+ Mazo</button><span class="note">${ds.length} mazos</span></div>
  <div class="card scroll"><table><thead><tr>${TH('mazos','rank','#')}${TH('mazos','commander','Commander','')}${TH('mazos','owner','Dueño','')}<th class="hide-s">Colores</th>${TH('mazos','elo','ELO')}${TH('mazos','P','P')}${TH('mazos','W','W')}${TH('mazos','wr','WR')}${TH('mazos','last','Última vez','n hide-s')}</tr></thead><tbody>

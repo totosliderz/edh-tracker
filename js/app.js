@@ -50,6 +50,8 @@ const VER=window.EDH_VERSION||'dev';
 document.getElementById('verBtn').textContent='v'+VER;
 const cdlg=document.getElementById('cdlg');
 document.getElementById('cClose').onclick=()=>cdlg.close();
+/* ajustes e historial se cierran al tocar afuera de la ventana */
+[cdlg,sdlg].forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
 document.getElementById('verBtn').onclick=async()=>{cdlg.showModal();const box=document.getElementById('clog');
  try{const r=await fetch('CAMBIOS.md',{cache:'no-cache'});if(!r.ok)throw 0;const lines=(await r.text()).split(/\r?\n/);
   let o='',open=false;for(const l of lines){if(l.startsWith('## ')){if(open)o+='</ul>';o+=`<h3>${esc(l.slice(3))}</h3><ul>`;open=true}else if(l.startsWith('- ')&&open)o+=`<li>${esc(l.slice(2))}</li>`}

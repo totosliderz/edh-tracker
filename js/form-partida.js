@@ -63,7 +63,8 @@ document.getElementById('mform').addEventListener('submit',async e=>{e.preventDe
    st.push({p,deck:id})}
   const m={id:editId||undefined,date:document.getElementById('fDate').value,seats:st,winner};const t=document.getElementById('fTurns').value;if(t)m.turns=+t;if(dur)m.dur=dur;
   const nt=document.getElementById('fNote').value.trim().slice(0,280);if(nt)m.note=nt;if(editId&&db.matches.find(x=>x.id===editId)?.note)m.hadNote=true;
-  await store.saveMatch(m);dlg.close();note('Partida guardada');render();
+  const antes=editId?null:logrosSnap();
+  await store.saveMatch(m);dlg.close();note('Partida guardada');render();if(antes)avisarLogros(antes,st.map(s=>s.p));
   for(const d of newDecks){const r=await scry(d.commander).catch(()=>null);if(r){await safe(()=>store.saveDeck({...d,colors:r.colors,ub:r.ub}));note(`${d.commander}: colores ${r.colors}${r.ub?' · UB':''}`);render()}}
  }catch(err){msg.textContent='No se pudo guardar: '+(err.message||err)}finally{btn.disabled=false}
 });

@@ -158,14 +158,14 @@ idlg.addEventListener('click',e=>{const t=e.target.closest('[data-iwin],[data-id
  drawImp()});
 document.getElementById('iSave').onclick=async e=>{const btn=e.currentTarget,msg=document.getElementById('iMsg');
  const todo=imp.filter(m=>m.include);if(!todo.length||todo.some(m=>!checkImp(m))){drawImp();return}
- btn.disabled=true;const newDecks=[];let n=0;
+ btn.disabled=true;const newDecks=[],quien=[];let n=0;const antes=logrosSnap();
  try{for(const m of todo){msg.textContent=`Guardando ${n+1}/${todo.length}…`;const st=[];
    for(const s of m.seats){let id=s.deck;
     if(s.newDeck||!id){const name=s.text.trim();id=slug(s.player)+'/'+slug(name);
      if(!deckBy(id)){const d={id,commander:name,owner:s.player,colors:'',ub:false,list:'',retired:false};await store.saveDeck(d);newDecks.push(d)}}
     st.push({p:s.player,deck:id})}
    const x={date:m.date,seats:st,winner:m.seats[m.winner].player};if(m.turns)x.turns=m.turns;if(m.dur)x.dur=m.dur;
-   await store.saveMatch(x);m.include=false;m.saved=true;n++}
-  imp=imp.filter(m=>!m.saved);idlg.close();note(`${n} partida${n===1?'':'s'} guardada${n===1?'':'s'}`);render();
+   await store.saveMatch(x);quien.push(...st.map(s=>s.p));m.include=false;m.saved=true;n++}
+  imp=imp.filter(m=>!m.saved);idlg.close();note(`${n} partida${n===1?'':'s'} guardada${n===1?'':'s'}`);render();avisarLogros(antes,quien);
   for(const d of newDecks){const r=await scry(d.commander).catch(()=>null);if(r){await safe(()=>store.saveDeck({...d,colors:r.colors,ub:r.ub}));render()}}
  }catch(err){imp=imp.filter(m=>!m.saved);drawImp();msg.textContent=`Se guardaron ${n}; error en la siguiente: ${err.message||err}`}finally{btn.disabled=false}};

@@ -1,5 +1,16 @@
 # Historial de versiones del EDH Tracker
 
+## v2.5 · 12/12/2026
+- ranking y mazos: nuevo botón Real ELO que cambia el winrate suavizado por un ELO real calculado partida por partida (se recuerda la elección)
+- ranking y mazos: las divisiones se ajustan a la escala del ELO real cuando está activo
+- jugadores: nueva sección de logros en el perfil con 72 medallas para ganar (65 positivas y 7 con 🥀), las bloqueadas en gris con su condición, avance y cuántos jugadores la tienen
+- jugadores: cada logro ganado dice con qué mazo, contra quién o en qué fecha se ganó
+- jugadores: las medallas de títulos muestran el mazo o el otro jugador involucrado
+- jugadores: se quita el tamaño de mesa promedio del perfil
+- ajustes e historial de versiones: se cierran al tocar afuera de la ventana
+- mazos: se quita la explicación de las divisiones
+- agregar e importar partidas: si alguien gana un logro nuevo, sale una ventana que dice quién lo ganó, qué es y con qué mazo
+
 ## v2.4 · 11/12/2026
 - resumen: se quita el gráfico de partidas por año
 - resumen: la última junta muestra cuántos días han pasado

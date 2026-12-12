@@ -125,3 +125,14 @@ label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk inp
 .medal{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);max-width:100%}
 .medal.neg{background:var(--panel2);border-color:var(--line)}
 .medal .mico{font-size:20px;line-height:1}.medal b{display:block;font-size:14px}.medal small{display:block;font-size:12px;color:var(--mut)}
+
+.elohead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.elohead h2{margin-bottom:0}.elobtn{font-size:14px}
+.logros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;margin-top:10px}
+.logro{display:flex;align-items:flex-start;gap:10px;padding:8px 12px 8px 10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+.logro .mico{font-size:22px;line-height:1.2}.logro b{display:block;font-size:14px}.logro small{display:block;font-size:12px;color:var(--mut)}
+.logro.neg{background:var(--panel2);border-color:var(--line)}
+.logro.off{background:var(--panel2);border:1px dashed var(--line);opacity:.75}.logro.off .mico{filter:grayscale(1);opacity:.6}
+.ldet{color:var(--ink)!important;font-weight:600}.logro .rare{font-style:italic;opacity:.85}
+.lbar{display:block;height:5px;border-radius:9px;background:var(--line);margin:5px 0 2px;overflow:hidden}.lbar i{display:block;height:100%;background:var(--acc)}
+.lhead{margin:16px 0 0;font-size:14px;color:var(--mut)}
+.ldlg .logros{grid-template-columns:1fr}.ldlg h2{margin-top:0}

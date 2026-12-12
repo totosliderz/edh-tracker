@@ -11,6 +11,7 @@ addEventListener('hashchange',()=>{selP=pendingP;pendingP=null;selD=pendingD;pen
 const view=document.getElementById('view');
 view.addEventListener('click',async e=>{const t=e.target;
  const so=t.closest('[data-sort]');if(so){const[tb,k]=so.dataset.sort.split(':');const s=SORT[tb];if(s.k===k)s.d=-s.d;else{s.k=k;s.d=ASC.has(k)?1:-1}render();return}
+ if(t.closest('[data-elomode]')){eloReal=!eloReal;try{localStorage.setItem('edh-elo',eloReal?'real':'')}catch(e){}render();return}
  const pt=t.closest('[data-ptab]');if(pt){pTab=pt.dataset.ptab;render();return}
  const pd=t.closest('[data-pd]');if(pd){selPD=selPD===pd.dataset.pd?null:pd.dataset.pd;render();return}
  const pr=t.closest('[data-p]');if(pr){pendingP=pr.dataset.p;location.hash='#jugadores';return}

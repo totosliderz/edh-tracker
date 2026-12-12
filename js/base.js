@@ -68,7 +68,21 @@ const fmtD=d=>{if(!d)return'Sin fecha';const[y,m,dd]=d.split('-');return`${+dd}/
 const COL={W:'var(--mW)',U:'var(--mU)',B:'var(--mB)',R:'var(--mR)',G:'var(--mG)',C:'var(--mC)'};
 const CNAME={W:'Blanco',U:'Azul',B:'Negro',R:'Rojo',G:'Verde'};
 const pips=c=>`<span class="pips" title="${esc(c||'?')}">${(c||'?').split('').map(x=>`<i class="pip" style="background:${COL[x]||'transparent'}"></i>`).join('')}</span>`;
-const division=e=>e>=1650?'Challenger':e>=1500?'Diamond':e>=1350?'Platinum':e>=1200?'Gold':e>=1120?'Silver':'Bronze';
+/* ELO: por defecto winrate suavizado (planilla); botón "Real ELO" cambia a ELO multijugador partida a partida */
+let eloReal=false;try{eloReal=localStorage.getItem('edh-elo')==='real'}catch(e){}
+const DIVCUT=()=>eloReal?[1600,1540,1515,1490,1460]:[1650,1500,1350,1200,1120];
+const division=e=>{const c=DIVCUT();return e>=c[0]?'Challenger':e>=c[1]?'Diamond':e>=c[2]?'Platinum':e>=c[3]?'Gold':e>=c[4]?'Silver':'Bronze'};
+const divText=()=>{const c=DIVCUT();return`Divisiones: Challenger ≥${c[0]}, Diamond ≥${c[1]}, Platinum ≥${c[2]}, Gold ≥${c[3]}, Silver ≥${c[4]}.`};
+const eloBtn=()=>`<button class="chip elobtn ${eloReal?'on':''}" data-elomode aria-pressed="${eloReal}" title="Cambiar entre winrate suavizado y ELO real">Real ELO</button>`;
+const ELO_K=32,ELO_BASE=1500;
+/* ELO real: partidas en orden de fecha; el ganador le gana a cada rival de la mesa (duelos de a pares).
+   K=32 por partida, repartido entre los rivales (K/(n-1) por duelo). Todos parten en 1500. */
+function realElo(M){const P={},D={};
+ const play=(T,ids,w)=>{if(w<0||ids.length<2)return;ids.forEach(i=>T[i]??=ELO_BASE);const k=ELO_K/(ids.length-1),win=ids[w],rw=T[win],d={};
+  ids.forEach((id,i)=>{if(i===w)return;const x=k/(1+10**((rw-T[id])/400));d[win]=(d[win]||0)+x;d[id]=(d[id]||0)-x});
+  for(const i in d)T[i]+=d[i]};
+ M.forEach(m=>{const w=m.seats.findIndex(s=>s.p===m.winner);play(P,m.seats.map(s=>s.p),w);play(D,m.seats.map(s=>s.deck),w)});
+ return{P,D}}
 const slug=s=>s.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const deckBy=id=>db.decks.find(d=>d.id===id);
 const PSEP=/\s+(?:&|\/)\s+/;                                  // "A & B" = commanders partner (no corta "A // B" de cartas de dos caras)
@@ -120,9 +134,11 @@ function stats(all=false){
    m.seats.forEach(o=>{if(o.p===s.p)return;const r=h2h[s.p+'|'+o.p]??={g:0,w:0};r.g++;if(won)r.w++});
   })});
  const players=Object.values(P).map(p=>{const L=p.P-p.W,avgPod=p.pod/p.P;return{...p,L,wr:p.W/p.P,elo:(p.W+25)/(p.P+100)*5000,avgPod,exp:1/avgPod,
-  lo:betaInv(.05,1+p.W,L+1),hi:betaInv(.95,1+p.W,L+1)}}).sort((a,b)=>b.elo-a.elo);
+  lo:betaInv(.05,1+p.W,L+1),hi:betaInv(.95,1+p.W,L+1)}});
+ const RE=eloReal?realElo(M):null;if(RE)players.forEach(p=>p.elo=RE.P[p.name]??ELO_BASE);
+ players.sort((a,b)=>b.elo-a.elo);
  players.forEach((p,i)=>p.rank=i+1);
- const decks=db.decks.map(dk=>{const s=D[dk.id]||{P:0,W:0,pilots:{},last:null};const elo=s.P?(s.W+5)/(s.P+20)*5000:null;return{...dk,P:s.P,W:s.W,L:s.P-s.W,wr:s.P?s.W/s.P:NaN,elo,div:elo?division(elo):'–',pilots:s.pilots,last:s.last}});
+ const decks=db.decks.map(dk=>{const s=D[dk.id]||{P:0,W:0,pilots:{},last:null};const elo=!s.P?null:RE?RE.D[dk.id]??ELO_BASE:(s.W+5)/(s.P+20)*5000;return{...dk,P:s.P,W:s.W,L:s.P-s.W,wr:s.P?s.W/s.P:NaN,elo,div:elo?division(elo):'–',pilots:s.pilots,last:s.last}});
  [...decks].filter(d=>d.elo).sort((a,b)=>b.elo-a.elo).forEach((d,i)=>d.rank=i+1);
  const byDate={};M.forEach(m=>{if(m.date)byDate[m.date]=(byDate[m.date]||0)+1});
  return{M,players,decks,sessions:Object.entries(byDate).sort(),dates,turns,durs,h2h};
