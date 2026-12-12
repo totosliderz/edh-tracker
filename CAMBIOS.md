@@ -1,5 +1,11 @@
 # Historial de versiones del EDH Tracker
 
+## v2.2 · 12/12/2026
+- pegar varias partidas de una vez: en "+ Partida" → "📋 Pegar varias", se pega el texto del chat (commanders, ganador con W y fecha) y se arma cada partida sola
+- el jugador sale del dueño del mazo; los commanders con varios dueños (Ashling, Azula, Omnath, Hearthhull, Frodo/Sam…) se resuelven por descarte dentro de la partida
+- vista previa editable antes de guardar: lo dudoso queda marcado y no se guarda hasta elegirlo; avisa si una partida ya estaba guardada
+- entiende fechas como 12/12, hoy, ayer o sábado, y una hora antes de las 6 am cuenta para el día anterior; también lee turnos y duración
+
 ## v2.1 · 04/12/2026
 - filtro de paseos (GP) arriba a la derecha: botón Global o un paseo, y todas las stats, rankings e historial muestran solo las partidas de esas fechas
 - se pueden agregar y editar paseos con nombre y fechas; vienen cargados #1 GP Limache 2025, #2 GP Tunquén 2026 y #3 GP Rapel 2026
