@@ -6,7 +6,15 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 - Página: https://totosliderz.github.io/edh-tracker/ (GitHub Pages desde `main`; cada push se publica solo).
 - Repo `totosliderz/edh-tracker` **público**: nunca subir secretos ni la clave `service_role`. `config.js` (URL + anon key) sí puede ir.
 - Supabase gratis, proyecto `gllnbrjcljdvwncghnyc`. Sin login a propósito.
-- `index.html` es toda la app (trae copia de la planilla para modo local si `config.js` está vacío). `library.html` = Biblioteca (ver README). `schema.sql` es solo referencia; `seed.sql` ya se corrió.
+- La app está separada en archivos (sin build, todo se carga desde `index.html`). Lee solo el que necesitas:
+  - `index.html`: solo el HTML (banner, pestañas, ventanas) y el orden de carga de los scripts.
+  - `css/estilos.css`: todos los estilos.
+  - `js/planilla.js`: copia de la planilla (modo local si `config.js` está vacío) y nombres de gremios. Grande: no leer salvo que haga falta.
+  - `js/base.js`: datos, Supabase, guardar, utilidades, `stats()`, gráficos y orden de tablas. Va primero.
+  - Una pestaña por archivo: `js/resumen.js` (incluye datos curiosos), `ranking.js`, `jugadores.js`, `mazos.js`, `partidas.js`, `colores.js`, `retos.js`, `datos.js`.
+  - `js/navegacion.js`: render de la pestaña y clics dentro de la vista. `js/form-partida.js`, `js/importar.js`, `js/form-mazo.js`: ventanas. `js/app.js`: paseos, tema, versión e inicio (va al final).
+  - Son scripts normales que comparten variables globales: el orden en `index.html` importa y no se pueden repetir nombres entre archivos.
+- `library.html` = Biblioteca (ver README). `schema.sql` es solo referencia; `seed.sql` ya se corrió.
 
 ## Base de datos
 - `players`(name). `decks`(id, commander, owner, colors, ub, list_url, retired): id = `dueño/slug-del-commander`, no cambia al renombrar; colors en orden WUBRG, `C` = incoloro; partners = nombres oficiales unidos con ` & ` (la app los muestra cortos).

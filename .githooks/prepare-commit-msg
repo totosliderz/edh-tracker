@@ -21,7 +21,7 @@ if [ -z "$resumen" ] || [ "$resumen" = "." ]; then
     resumen="Cambios: $primero"; [ "$n" -gt 1 ] && resumen="$resumen (+$((n-1)) más)"
   else
     partes=$(echo "$archivos" | sed -n \
-      -e 's#^index\.html$#Página#p' -e 's#^schema\.sql$#Base de datos#p' -e 's#^seed\.sql$#Datos iniciales#p' \
+      -e 's#^index\.html$#Página#p' -e 's#^css/.*#Página#p' -e 's#^js/.*#Página#p' -e 's#^schema\.sql$#Base de datos#p' -e 's#^seed\.sql$#Datos iniciales#p' \
       -e 's#^config\.js$#Configuración#p' -e 's#^\.githooks/.*#Automatizaciones#p' -e 's#^README\.md$#Instrucciones#p' \
       | sort -u | paste -sd, - | sed 's/,/, /g')
     resumen="Cambios en ${partes:-varios archivos}"

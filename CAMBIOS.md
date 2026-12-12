@@ -1,5 +1,13 @@
 # Historial de versiones del EDH Tracker
 
+## v2.3 · 11/12/2026
+- resumen: el gráfico de sesiones se cambia por partidas por mes (meses sin juntas en 0) y partidas por año
+- datos curiosos: más de 30 datos nuevos (coleccionista, fan y alergia a un color, rey del UB, puristas, UB vs clásico, arcoíris, mazo maldito, juntando polvo, peor racha, sequía, víctima favorita, inseparables, junta récord, día favorito, rey de los paseos y más)
+- historial: carga las 50 partidas más recientes con botones "Cargar 50 más" y "Cargar todas"
+- historial: número de partida a la izquierda y cada partida en su propia tarjeta separada
+- comentario opcional al agregar o editar una partida (máx. 280 caracteres), se ve en el historial en un cuadrito y también se puede buscar
+- la página se separó en varios archivos (estilos, una parte por pestaña y la planilla aparte) para que sea más fácil de mantener; se ve y funciona igual
+
 ## v2.2 · 12/12/2026
 - pegar varias partidas de una vez: en "+ Partida" → "📋 Pegar varias", se pega el texto del chat (commanders, ganador con W y fecha) y se arma cada partida sola
 - el jugador sale del dueño del mazo; los commanders con varios dueños (Ashling, Azula, Omnath, Hearthhull, Frodo/Sam…) se resuelven por descarte dentro de la partida

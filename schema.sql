@@ -27,6 +27,7 @@ create table matches (
   duration_min int,                    -- duración de la partida en minutos (opcional)
   winner text references players(name) on update cascade,
   seats jsonb not null,                -- [{"p":"Toto","deck":"toto/kuja-genome-sorcerer"}, ...]
+  note text,                           -- comentario opcional de la partida (máx. 280 caracteres en la app)
   deleted_at timestamptz,              -- papelera
   created_at timestamptz default now(),
   updated_at timestamptz default now()
@@ -123,3 +124,6 @@ alter table events enable row level security;
 create policy "leer"    on events for select using (true);
 create policy "agregar" on events for insert with check (true);
 create policy "editar"  on events for update using (true);
+
+-- v2.3: comentario en partidas (si la tabla ya existe)
+-- alter table matches add column if not exists note text;
