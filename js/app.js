@@ -63,4 +63,5 @@ document.getElementById('verBtn').onclick=async()=>{cdlg.showModal();const box=d
  paintEvent();
  try{await load()}catch(e){console.error(e);note('No se pudo conectar a la base de datos: '+(e.message||e),0);if(sb)return}
  paintEvent();render();
+ cargarTipos(); // tipos de commander para los logros (artefacto, encantamiento…)
 })();

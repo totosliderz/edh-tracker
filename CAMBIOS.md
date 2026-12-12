@@ -1,5 +1,15 @@
 # Historial de versiones del EDH Tracker
 
+## v2.6 · 12/12/2026
+- logros: se quitan los de ganar con mazo de 1, 3, 4 o 5 colores e incoloro, los de mazos armados y el de ganar en un paseo
+- logros: los de mazos cuentan mazos distintos jugados (5, 10, 20 y 30)
+- logros: tiempo perdido baja a 2 horas
+- logros: nuevos logros difíciles: devoto de cada color, rey del paseo, número uno, mano de hierro, herrero (commander artefacto), encantador, caminante (planeswalker), monógamo, nunca repite, comodín, revancha, triple estreno, junta eterna, domador del UB y más
+- logros: cada logro tiene una i que muestra quién más lo tiene
+- logros: ordenados de los más únicos a los más comunes, y luego por categoría
+- logros: Maestro WUBRG ahora solo cuenta victorias con mazos de 1 o 2 colores
+- logros: se quitan los de mesa de 3, mesa de 5 o más y partida de 3 horas
+
 ## v2.5 · 12/12/2026
 - ranking y mazos: nuevo botón Real ELO que cambia el winrate suavizado por un ELO real calculado partida por partida (se recuerda la elección)
 - ranking y mazos: las divisiones se ajustan a la escala del ELO real cuando está activo
