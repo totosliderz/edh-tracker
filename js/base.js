@@ -17,12 +17,13 @@ async function load(){
  if(sb){
   const q=t=>sb.from(t).select('*').then(({data,error})=>{if(error)throw error;return data});
   const[pl,dk,mt,id]=await Promise.all([q('players'),q('decks'),sb.from('matches').select('*').order('id').then(({data,error})=>{if(error)throw error;return data}),q('ideas')]);
-  db={players:pl.map(p=>p.name),decks:dk.map(deckFromRow),matches:mt.map(fromRow),ideas:id.map(i=>({name:i.name,rule:i.rule,type:i.kind}))};
+  db={players:pl.map(p=>p.name),decks:dk.map(deckFromRow),matches:mt.map(fromRow),ideas:id.filter(i=>!i.deleted_at).map(i=>({id:i.id,name:i.name,rule:i.rule,type:i.kind}))};
   const ev=await sb.from('events').select('*').order('start_date');db.events=ev.error?null:ev.data.map(r=>({id:r.id,name:r.name,start:r.start_date,end:r.end_date}));
  }else{
   let l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   db=l&&l.matches?l:structuredClone({players:seed.players,decks:seed.decks,matches:seed.matches,ideas:seed.ideas});
   db.events??=structuredClone(DEFAULT_EVENTS);
+  let n=Math.max(0,...db.ideas.map(x=>x.id||0));db.ideas.forEach(x=>{if(!x.id)x.id=++n});
  }
 }
 const store={
@@ -45,6 +46,15 @@ const store={
  async saveDeck(d){
   if(sb){const r=await sb.from('decks').upsert({id:d.id,commander:d.commander,owner:d.owner,colors:d.colors,ub:!!d.ub,list_url:d.list||null,retired:!!d.retired});if(r.error)throw r.error}
   const i=db.decks.findIndex(x=>x.id===d.id);i>=0?db.decks[i]=d:db.decks.push(d);saveLocal()},
+ async saveIdea(i){
+  if(sb){const row={name:i.name||null,rule:i.rule,kind:i.type};
+   const r=i.id?await sb.from('ideas').update(row).eq('id',i.id).select().single():await sb.from('ideas').insert(row).select().single();
+   if(r.error)throw r.error;i={id:r.data.id,name:r.data.name,rule:r.data.rule,type:r.data.kind}}
+  else if(!i.id)i.id=Math.max(0,...db.ideas.map(x=>x.id||0))+1;
+  const k=db.ideas.findIndex(x=>x.id===i.id);k>=0?db.ideas[k]=i:db.ideas.push(i);saveLocal();return i},
+ async deleteIdea(id){ // borrado suave: queda en la tabla con deleted_at
+  if(sb){const r=await sb.from('ideas').update({deleted_at:new Date().toISOString()}).eq('id',id).select().single();if(r.error)throw r.error}
+  db.ideas=db.ideas.filter(x=>x.id!==id);saveLocal()},
  async addPlayer(n){
   if(sb){const r=await sb.from('players').insert({name:n});if(r.error)throw r.error}
   db.players.push(n);saveLocal()}

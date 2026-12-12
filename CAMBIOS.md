@@ -1,5 +1,14 @@
 # Historial de versiones del EDH Tracker
 
+## v2.4 · 11/12/2026
+- resumen: se quita el gráfico de partidas por año
+- resumen: la última junta muestra cuántos días han pasado
+- los datos curiosos pasan a la pestaña Datos
+- nuevo botón de engranaje junto a "Hecho por Toto" que abre los ajustes (detectar UB, copiar JSON, restaurar y papelera)
+- retos: ahora se pueden agregar, editar y borrar
+- ranking: se quita el texto explicativo del ELO
+- jugadores: el perfil muestra como medallas los títulos de los datos curiosos que tiene cada jugador (el más variado, rey del UB, coleccionista, etc.)
+
 ## v2.3 · 11/12/2026
 - resumen: el gráfico de sesiones se cambia por partidas por mes (meses sin juntas en 0) y partidas por año
 - datos curiosos: más de 30 datos nuevos (coleccionista, fan y alergia a un color, rey del UB, puristas, UB vs clásico, arcoíris, mazo maldito, juntando polvo, peor racha, sequía, víctima favorita, inseparables, junta récord, día favorito, rey de los paseos y más)

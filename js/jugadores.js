@@ -12,6 +12,7 @@ function playerDetail(S,name){const p=S.players.find(x=>x.name===name);if(!p)ret
  const opp=sortRows(S.players.filter(o=>o.name!==name).map(o=>{const a=S.h2h[name+'|'+o.name],b=S.h2h[o.name+'|'+name];return a?{o:o.name,g:a.g,w:a.w,l:b.w}:null}).filter(Boolean),'opp');
  const pm=S.M.filter(m=>m.seats.some(s=>s.p===name)),last=pm[pm.length-1],lastDeck=last&&deckBy(last.seats.find(s=>s.p===name).deck);
  return`<h2>${esc(name)}</h2><p class="sub">Racha máxima ${p.best}. Tamaño de mesa promedio ${p.avgPod.toFixed(2)} (winrate esperado ${pct(p.exp)}).${p.borrowed?` Jugó ${p.borrowed} ${p.borrowed===1?'vez':'veces'} con mazo prestado.`:''}</p>
+ ${medalsHTML(S,name)}
  <div class="grid" style="margin-bottom:14px">
   <div class="card"><div class="lbl">Partidas · victorias</div><div class="big">${p.P} · ${p.W}</div><span class="note">${pct(p.wr)} de winrate</span></div>
   <div class="card"><div class="lbl">Última partida</div><div class="big">${last?esc(daysAgo(last.date)):'–'}</div><span class="note">${last?fmtD(last.date):''}${last?(last.winner===name?' · la ganó':' · la perdió'):''}</span></div>
@@ -24,3 +25,7 @@ function playerDetail(S,name){const p=S.players.find(x=>x.name===name);if(!p)ret
  <div class="card scroll"><h3>Contra cada rival</h3><table><thead><tr>${TH('opp','o','Rival','')}${TH('opp','g','Mesas')}${TH('opp','w','Gana '+esc(name))}${TH('opp','l','Gana rival')}</tr></thead><tbody>${opp.map(r=>`<tr><td>${esc(r.o)}</td><td class="n">${r.g}</td><td class="n">${r.w}</td><td class="n">${r.l}</td></tr>`).join('')}</tbody></table></div>
  </div>
  <div class="card scroll" style="margin-top:14px"><h3>Sus mazos (${own.length})</h3><table><thead><tr>${TH('own','commander','Commander','')}<th class="hide-s">Colores</th>${TH('own','P','P')}${TH('own','W','W')}${TH('own','wr','WR')}${TH('own','last','Última vez')}</tr></thead><tbody>${own.map(d=>`<tr class="click${d.id===selPD?' sel':''}" data-pd="${esc(d.id)}"><td>${deckCell(d)}${d.retired?' <span class="own">desarmado</span>':''}</td><td class="hide-s">${pips(d.colors)}</td><td class="n">${d.P}</td><td class="n">${d.W}</td><td class="n">${pct(d.wr)}</td><td class="n">${d.last?fmtD(d.last):'–'}</td></tr>${d.id===selPD?`<tr class="detrow"><td colspan="6">${deckDetail(S,d.id)}</td></tr>`:''}`).join('')}</tbody></table></div>`}
+
+const NEG=/Peor racha|Sequía|Sin corona|maldito|polvo|Alergia/;
+function medalsHTML(S,name){const ms=medals(S,name);if(!ms.length)return'';
+ return`<div class="medals" aria-label="Medallas de ${esc(name)}">${ms.map(x=>`<div class="medal${NEG.test(x.l)?' neg':''}"><span class="mico" aria-hidden="true">${NEG.test(x.l)?'🥀':x.l.includes('🔥')?'🔥':'🏅'}</span><span><b>${medalName(x.l).replace(' 🔥','')}</b><small>${x.n}</small></span></div>`).join('')}</div>`}

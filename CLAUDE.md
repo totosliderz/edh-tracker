@@ -11,15 +11,15 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
   - `css/estilos.css`: todos los estilos.
   - `js/planilla.js`: copia de la planilla (modo local si `config.js` está vacío) y nombres de gremios. Grande: no leer salvo que haga falta.
   - `js/base.js`: datos, Supabase, guardar, utilidades, `stats()`, gráficos y orden de tablas. Va primero.
-  - Una pestaña por archivo: `js/resumen.js` (incluye datos curiosos), `ranking.js`, `jugadores.js`, `mazos.js`, `partidas.js`, `colores.js`, `retos.js`, `datos.js`.
-  - `js/navegacion.js`: render de la pestaña y clics dentro de la vista. `js/form-partida.js`, `js/importar.js`, `js/form-mazo.js`: ventanas. `js/app.js`: paseos, tema, versión e inicio (va al final).
+  - Una pestaña por archivo: `js/resumen.js`, `ranking.js`, `jugadores.js`, `mazos.js`, `partidas.js`, `colores.js`, `retos.js` (incluye ventana de reto), `datos.js` (datos curiosos; también arma las medallas del perfil de jugador).
+  - `js/navegacion.js`: render de la pestaña y clics dentro de la vista. `js/form-partida.js`, `js/importar.js`, `js/form-mazo.js`: ventanas. `js/ajustes.js`: ventana de ajustes (engranaje junto a "Hecho por Toto": UB, copiar JSON, papelera). `js/app.js`: paseos, tema, versión e inicio (va al final).
   - Son scripts normales que comparten variables globales: el orden en `index.html` importa y no se pueden repetir nombres entre archivos.
 - `library.html` = Biblioteca (ver README). `schema.sql` es solo referencia; `seed.sql` ya se corrió.
 
 ## Base de datos
 - `players`(name). `decks`(id, commander, owner, colors, ub, list_url, retired): id = `dueño/slug-del-commander`, no cambia al renombrar; colors en orden WUBRG, `C` = incoloro; partners = nombres oficiales unidos con ` & ` (la app los muestra cortos).
 - `matches`(id, played_on, turns, duration_min, winner, seats jsonb `[{p, deck}]`, deleted_at): borrar = papelera.
-- `events` = paseos/GP. `ideas` = retos.
+- `events` = paseos/GP. `ideas` = retos (la web agrega/edita; borrar = `deleted_at`).
 - `matches_history`/`decks_history` los llena el trigger `log_change()`, que debe ser **security definer** (si no, falla editar/borrar).
 - RLS: la web lee, agrega y edita, pero no borra filas.
 
@@ -44,5 +44,5 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 
 ## Otros
 - Workflow `mantener-supabase.yml` evita la pausa de Supabase; GitHub lo apaga tras 60 días sin commits (reactivar en Actions).
-- Sin respaldos automáticos: Datos → "Copiar JSON".
+- Sin respaldos automáticos: ⚙ Ajustes → "Copiar JSON".
 - Pendiente: mostrar últimas stats guardadas si Supabase no responde; importar partidas pegando texto.

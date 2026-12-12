@@ -26,16 +26,9 @@ view.addEventListener('click',async e=>{const t=e.target;
  if(t.id==='gAll'){gN=Infinity;render();return}
  if(t.id==='newDeck'){openDeck(null);return}
  const em=t.closest('[data-edit]');if(em){openDlg(+em.dataset.edit);return}
- const rs=t.closest('[data-restore]');if(rs){await safe(()=>store.setDeleted(+rs.dataset.restore,false));note('Partida recuperada');render();return}
- if(t.id==='rollR'){const g=db.ideas.filter(i=>i.type==='General'),p=db.ideas.filter(i=>i.type==='Particular');reto={g:g[Math.random()*g.length|0],p:p[Math.random()*p.length|0]};render()}
- if(t.id==='copyJ'){navigator.clipboard.writeText(JSON.stringify(db)).then(()=>note('JSON copiado'),()=>note('No se pudo copiar'))}
- if(t.id==='resetJ'){if(t.dataset.sure){localStorage.removeItem(KEY);await load();render()}else{t.dataset.sure=1;t.textContent='Toca otra vez para confirmar'}}
- if(t.id==='scanAll'){t.disabled=true;const msg=document.getElementById('scanMsg');const changed=[],fail=[];
-  for(const[i,d]of db.decks.entries()){msg.textContent=`Revisando ${i+1}/${db.decks.length}: ${d.commander}`;
-   try{const r=await scry(d.commander);if(!r){fail.push(d.commander);continue}
-    const nd={...d,ub:r.ub,colors:d.colors||r.colors};if(nd.ub!==d.ub||nd.colors!==d.colors){await store.saveDeck(nd);changed.push(`${d.commander}${nd.ub!==d.ub?(nd.ub?' → UB':' → no UB'):''}${nd.colors!==d.colors?' → '+nd.colors:''}`)}}
-   catch(err){fail.push(d.commander)}}
-  scanLog=`Listo. ${changed.length} cambios${changed.length?': '+changed.join(' · '):''}.${fail.length?` No encontrados en Scryfall: ${fail.join(', ')}.`:''}`;render()}
+ if(t.id==='rollR'){const g=db.ideas.filter(i=>i.type==='General'),p=db.ideas.filter(i=>i.type==='Particular');reto={g:g[Math.random()*g.length|0],p:p[Math.random()*p.length|0]};render();return}
+ const er=t.closest('[data-editreto]');if(er){openReto(+er.dataset.editreto);return}
+ if(t.id==='newReto'){openReto(null);return}
 });
 view.addEventListener('input',e=>{const t=e.target;const keep=()=>{render();const n=document.getElementById(t.id);n.focus();n.setSelectionRange?.(n.value.length,n.value.length)};
  if(t.id==='dQ'){dQ=t.value;keep()}if(t.id==='gQ'){gQ=t.value;keep()}});

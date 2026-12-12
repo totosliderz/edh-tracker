@@ -127,3 +127,8 @@ create policy "editar"  on events for update using (true);
 
 -- v2.3: comentario en partidas (si la tabla ya existe)
 -- alter table matches add column if not exists note text;
+
+-- v2.4: retos editables desde la web (borrar = borrado suave con deleted_at)
+alter table ideas add column if not exists deleted_at timestamptz;
+create policy "agregar" on ideas for insert with check (true);
+create policy "editar"  on ideas for update using (true);
