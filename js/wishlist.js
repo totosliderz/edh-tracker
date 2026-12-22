@@ -46,6 +46,13 @@ async function crear(row){
 async function cambiar(id,row){
  if(sb){const r=await sb.from(T).update(row).eq('id',id).select().single();if(r.error)throw r.error}
  Object.assign(items.find(x=>x.id===id),row);if(!sb)local()}
+// Varias de una vez, en una sola consulta
+async function crearVarias(rows){
+ if(sb){const r=await sb.from(T).insert(rows.map(x=>({player:P,...x}))).select();if(r.error)throw r.error;const n=r.data.sort((a,b)=>a.id-b.id);items.push(...n);return n}
+ const b=Date.now(),n=rows.map((x,i)=>({id:b+i,player:P,created_at:new Date().toISOString(),...x}));items.push(...n);local();return n}
+async function cambiarVarias(ids,row){
+ if(sb){const r=await sb.from(T).update(row).in('id',ids);if(r.error)throw r.error}
+ for(const x of items)if(ids.includes(x.id))Object.assign(x,row);if(!sb)local()}
 const activos=()=>items.filter(x=>!x.bought_at&&!x.deleted_at);
 
 /* ================= precios ================= */
@@ -98,14 +105,15 @@ const suma=arr=>arr.reduce((a,x)=>a+((precio(x)||{}).p||0),0);
 // Foto, tipo, coste y colores, en grupos de 75 por consulta para que Scryfall no corte por exceso.
 const datos=new Map(),frente=n=>plano(String(n).split(' // ')[0]),dato=n=>datos.get(frente(n))||{};
 let fallasD=0;
+function anotar(c){const f=(c.card_faces||[])[0]||{},u=c.image_uris||f.image_uris||{};
+ datos.set(frente(c.name),{small:u.small,normal:u.normal,tipo:c.type_line||f.type_line||'',cmc:c.cmc??f.cmc??null,col:'WUBRG'.split('').filter(k=>(c.color_identity||[]).includes(k)).join('')||'C'})}
 async function cargarDatos(){
  const n=new Map();for(const x of items)if(!datos.has(frente(x.card)))n.set(frente(x.card),x.card.split(' // ')[0]);
  const todo=[...n];let falla=false;
  for(let i=0;i<todo.length;i+=75){const g=todo.slice(i,i+75);
   try{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:g.map(x=>({name:x[1]}))})});
    if(!r.ok)throw 0;
-   for(const c of(await r.json()).data||[]){const f=(c.card_faces||[])[0]||{},u=c.image_uris||f.image_uris||{};
-    datos.set(frente(c.name),{small:u.small,normal:u.normal,tipo:c.type_line||f.type_line||'',cmc:c.cmc??f.cmc??null,col:'WUBRG'.split('').filter(k=>(c.color_identity||[]).includes(k)).join('')||'C'})}
+   for(const c of(await r.json()).data||[])anotar(c);
    for(const[k]of g)if(!datos.has(k))datos.set(k,{})}
   catch(e){falla=true}}
  if(todo.length)refrescar();
@@ -132,6 +140,7 @@ const fotoHTML=w=>{const s=fotoDe(w,'small');return s?`<button type="button" cla
 const COLS={
  foto:{t:'Foto',auto:1,h:w=>fotoHTML(w)},
  carta:{t:'Carta',v:w=>plano(w.card),h:w=>`<input data-c="card" value="${esc(w.card)}" aria-label="Carta" autocomplete="off" spellcheck="false">${enMazo(mazo(w.deck_id),w.card)?'<span class="wtag">Ya está en el mazo</span>':''}`},
+ prio:{t:'Prioridad',tc:'Prio',desc:1,v:w=>({low:1,mid:2,high:3})[w.priority]||null,h:w=>`<select data-c="prio" data-v="${esc(w.priority||'')}" aria-label="Prioridad de ${esc(w.card)}">${[['','–'],['high','High'],['mid','Mid'],['low','Low']].map(([k,x])=>`<option value="${k}"${(w.priority||'')===k?' selected':''}>${x}</option>`).join('')}</select>`},
  tipo:{t:'Tipo',auto:1,v:w=>dato(w.card).tipo||null,h:w=>esc(dato(w.card).tipo||'')},
  cmc:{t:'CMC',auto:1,n:1,v:w=>dato(w.card).cmc??null,h:w=>dato(w.card).cmc??''},
  color:{t:'Color',auto:1,v:w=>{const c=dato(w.card).col;return c?(c==='C'?'9':c.length+[...c].map(x=>'WUBRG'.indexOf(x)).join('')):null},h:w=>dato(w.card).col?pips(dato(w.card).col):''},
@@ -143,7 +152,9 @@ const COLS={
  fecha:{t:'Agregada',n:1,desc:1,v:w=>Date.parse(w.created_at)||null,h:w=>dia(w.created_at)}};
 const guardado=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}};
 const recordar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cols=guardado('edh-wishlist-cols',[]).filter(c=>COLS[c]);if(cols.length&&!cols.includes('tend'))cols.splice(cols.indexOf('precio')+1,0,'tend');cols=[...new Set([...cols,...Object.keys(COLS)])];
+let cols=guardado('edh-wishlist-cols',[]).filter(c=>COLS[c]);cols=[...new Set(cols)];
+// las columnas nuevas entran en su lugar aunque ya haya un orden guardado
+Object.keys(COLS).forEach((k,i,o)=>{if(!cols.includes(k))cols.splice(i?cols.indexOf(o[i-1])+1:0,0,k)});
 let orden=guardado('edh-wishlist-orden',{k:'fecha',d:-1});if(!COLS[orden.k]||!COLS[orden.k].v)orden={k:'fecha',d:-1};
 
 function opciones(w,d){
@@ -159,7 +170,7 @@ const celda=(k,h)=>`<td class="c-${k}${COLS[k].n?' n':''}" data-k="${k}">${h}</t
 const fila=w=>`<tr data-id="${w.id}">${cols.map(k=>celda(k,COLS[k].h(w))).join('')}<td><div class="wacc"><button type="button" class="wok" data-ok title="Ya la compré" aria-label="Ya compré ${esc(w.card)}">✓</button><button type="button" class="wx" data-del title="Quitar sin comprar" aria-label="Quitar ${esc(w.card)}">✕</button></div></td></tr>`;
 function pintar(){
  const r=visibles(),txt=($('wNew')||{}).value||'';
- $('wList').innerHTML=`<table><thead><tr>${cols.map(k=>`<th data-col="${k}" class="${COLS[k].n?'n':''}"${orden.k===k?` aria-sort="${orden.d>0?'ascending':'descending'}"`:''} title="${COLS[k].v?'Clic para ordenar, arrastra para mover':'Arrastra para mover'}"><button type="button">${COLS[k].t}${orden.k===k?(orden.d>0?' ▲':' ▼'):''}</button></th>`).join('')}<th></th></tr></thead><tbody>
+ $('wList').innerHTML=`<table><thead><tr>${cols.map(k=>`<th data-col="${k}" class="${COLS[k].n?'n':''}"${orden.k===k?` aria-sort="${orden.d>0?'ascending':'descending'}"`:''} title="${COLS[k].v?'Clic para ordenar, arrastra para mover':'Arrastra para mover'}"><button type="button">${COLS[k].tc?`<span class="lg-t">${COLS[k].t}</span><span class="sm-t">${COLS[k].tc}</span>`:COLS[k].t}${orden.k===k?(orden.d>0?' ▲':' ▼'):''}</button></th>`).join('')}<th></th></tr></thead><tbody>
   <tr class="wnueva">${cols.map(k=>celda(k,k==='carta'?`<input id="wNew" data-c="new" value="${esc(txt)}" placeholder="+ Agregar carta" aria-label="Agregar carta" autocomplete="off" spellcheck="false">`:'')).join('')}<td><div class="wacc"><button type="button" class="btn sm" data-new>Agregar</button></div></td></tr>
   ${r.map(fila).join('')}</tbody></table>${r.length?'':`<p class="wempty">${activos().length?'Ninguna carta coincide con la búsqueda.':'La wishlist está vacía. Escribe arriba el nombre de una carta.'}</p>`}`;
  resumen();historial()}
@@ -249,7 +260,9 @@ async function editar(i){const w=itemDe(i);if(!w)return;const campo=i.dataset.c=
    if(campo==='card'&&repetida(n,d?d.id:w.deck_id,w.id)){vuelve(`${n} ya está en la wishlist para ese mazo.`);return}}
   await cambiar(w.id,campo==='card'&&w.version?{card:n,version:null}:{[campo]:n});refila(w);if(campo==='card'){cargarDatos();buscarRef();cargarFotosCK()}
  }catch(e){vuelve('No se pudo guardar: '+(e.message||e))}}
-lista.addEventListener('change',async e=>{const s=e.target;if(s.dataset.c!=='deck')return;const w=itemDe(s),d=mazo(s.value),id=d?d.id:'';
+lista.addEventListener('change',async e=>{const s=e.target;
+ if(s.dataset.c==='prio'){const w=itemDe(s);try{await cambiar(w.id,{priority:s.value||null})}catch(err){avisar(errGuardar(err))}refila(w);return}
+ if(s.dataset.c!=='deck')return;const w=itemDe(s),d=mazo(s.value),id=d?d.id:'';
  if(repetida(w.card,id,w.id)){avisar(`${w.card} ya está en la wishlist para ese mazo.`);refila(w);return}
  const rep=d&&w.replaces?(d.cards.length?enMazo(d,w.replaces)||null:w.replaces):null; // la carta que sale es de ese mazo
  try{await cambiar(w.id,{deck_id:id,deck_name:d?d.name:'',replaces:rep})}catch(err){avisar('No se pudo guardar: '+(err.message||err))}
@@ -271,16 +284,53 @@ lista.addEventListener('click',async e=>{
   avisar(d?`¡Comprada! En ${d.name}: ${w.replaces?`sale ${w.replaces} y entra`:'entra'} ${w.card}.`:`${w.card} comprada. Quedó en el historial.`,()=>intenta(()=>cambiar(w.id,{bought_at:null})),d&&d.url?{url:d.url,t:'Abrir en '+sitio(d)}:null)}}
  else if('del'in b.dataset&&await intenta(()=>cambiar(w.id,{deleted_at:new Date().toISOString()})))avisar(`${w.card} quitada. Quedó en el historial.`,()=>intenta(()=>cambiar(w.id,{deleted_at:null})));
  b.disabled=false});
-const errVer=e=>/version/.test(e.message||'')?'Falta un paso en Supabase: ejecuta supabase/wishlist-version.sql.':'No se pudo guardar: '+(e.message||e);
+const errGuardar=e=>{const c=/'(version|priority)' column/.exec(e.message||'');return c?`Falta un paso en Supabase: ejecuta supabase/wishlist-${c[1]==='version'?'version':'prioridad'}.sql.`:'No se pudo guardar: '+(e.message||e)};
 // La más barata de cada carta: basta con quitar la versión elegida, porque sin versión se sigue siempre la más barata
 $('wBarato').onclick=async()=>{const f=activos().filter(w=>w.version),antes=f.map(w=>[w.id,w.version]);
  if(!f.length){avisar('Todas las cartas ya usan la versión más barata.');return}
  const t0=suma(f),todas=async pares=>{const r=await Promise.allSettled(pares.map(([id,v])=>cambiar(id,{version:v})));pintar();buscarRef();cargarFotosCK();const m=r.find(x=>x.status==='rejected');if(m)throw m.reason};
  try{await todas(antes.map(([id])=>[id,null]));const d=t0-suma(f);
-  avisar(`${f.length===1?'1 carta cambió':f.length+' cartas cambiaron'} a la versión más barata${d>.004?`: ${money(d)} menos`:''}.`,()=>todas(antes).catch(e=>avisar(errVer(e))))}catch(e){avisar(errVer(e))}};
+  avisar(`${f.length===1?'1 carta cambió':f.length+' cartas cambiaron'} a la versión más barata${d>.004?`: ${money(d)} menos`:''}.`,()=>todas(antes).catch(e=>avisar(errGuardar(e))))}catch(e){avisar(errGuardar(e))}};
 $('wCopy').onclick=async()=>{ // formato "2 Carta", el que aceptan las tiendas
  const m=new Map();for(const x of visibles())m.set(x.card,(m.get(x.card)||0)+1);
  try{await navigator.clipboard.writeText([...m].map(([c,n])=>`${n} ${c}`).join('\n'));avisar('Lista copiada')}catch(e){avisar('El navegador no dejó copiar la lista')}};
+
+/* ================= importar una lista pegada ================= */
+// Acepta "1 Sol Ring", "1x Sol Ring", "Sol Ring" y lo que exportan Moxfield y Archidekt: "1 Sol Ring (C19) 221 *F* [Ramp] #tag"
+const TITULO=/^(deck|decklist|commanders?|companion|main ?(board|deck)|sideboard|maybeboard|considering|tokens?|about|creatures?|instants?|sorcer(y|ies)|artifacts?|enchantments?|lands?|planeswalkers?|battles?|other)\s*(\(\d+\))?\s*:?$/i;
+function leerLista(txt){const out=[];let about=false;
+ for(const l of txt.split(/\r?\n/)){let s=l.trim();if(!s||/^(\/\/|#)/.test(s))continue;
+  if(TITULO.test(s)){about=/^about/i.test(s);continue}if(about&&/^name\s/i.test(s))continue;
+  s=s.replace(/^[-•*]\s+/,'').replace(/^SB:\s*/i,'').replace(/^\d+\s*x?\s+/i,'').split('\t')[0]
+   .replace(/\s+\$[\d.,]+.*$/,'').replace(/\s+\^.*$/,'').replace(/\s+#.*$/,'').replace(/\s*\[[^\]]*\]\s*$/,'').replace(/\s*\*[A-Z]+\*\s*$/i,'').replace(/\s+\([A-Z0-9]{2,6}\)(\s+\S+)?\s*$/i,'').trim();
+  if(s)out.push({n:s,l:l.trim()})}
+ return out}
+const cara=n=>n.split(/\s*\/\/?\s+/)[0].trim(); // "A // B" o "A / B" se busca por la cara de adelante
+async function reconocer(L){ // clave -> nombre oficial; falla si Scryfall no contesta, para no importar a medias
+ const m=new Map(),q=[...new Map(L.map(x=>[plano(cara(x.n)),cara(x.n)]))];
+ for(let i=0;i<q.length;i+=75){if(i)await espera(150);let r=null;
+  for(let k=0;k<3&&!(r&&r.ok);k++){if(k)await espera(1500*k);try{r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:q.slice(i,i+75).map(x=>({name:x[1]}))})})}catch(e){r=null}}
+  if(!r||!r.ok)throw new Error('Scryfall no respondió. Espera un momento y vuelve a intentar.');
+  for(const c of(await r.json()).data||[]){anotar(c);m.set(frente(c.name),c.name);m.set(plano(c.name),c.name)}}
+ return m}
+const impMsg=(s,mal)=>{const p=$('wImpM');p.hidden=!s;p.textContent=s||'';p.className=mal?'badc':'okc'};
+function abrirImp(si){$('wImpF').hidden=!si;$('wImp').setAttribute('aria-expanded',si);impMsg('');
+ if(si){$('wImpD').innerHTML=opciones({deck_id:mazoLink?mazoLink.id:''},mazoLink);$('wImpT').focus()}}
+$('wImp').onclick=()=>abrirImp($('wImpF').hidden);$('wImpX').onclick=()=>abrirImp(false);
+$('wImpF').addEventListener('submit',async e=>{e.preventDefault();const L=leerLista($('wImpT').value),ok=$('wImpOk');
+ if(!L.length){impMsg('Pega al menos una carta.',1);$('wImpT').focus();return}
+ ok.disabled=true;ok.textContent='Importando…';impMsg('');
+ try{const m=await reconocer(L),d=mazo($('wImpD').value),id=d?d.id:'',rows=[],vistas=new Set(),malas=[];let ya=0;
+  for(const x of L){const c=m.get(plano(cara(x.n)))||m.get(plano(x.n));if(!c){malas.push(x.l);continue}
+   if(vistas.has(c))continue;vistas.add(c);if(id?repetida(c,id):activos().some(w=>low(w.card)===low(c))){ // sin mazo: basta con que ya esté en la lista
+    ya++;continue}rows.push({card:c,deck_id:id,deck_name:d?d.name:'',replaces:null})}
+  let ids=[];if(rows.length){ids=(await crearVarias(rows)).map(x=>x.id);nuevas=[...ids,...nuevas];pintar();cargarDatos();cargarFotosCK();buscarRef()}
+  const res=`${ids.length===1?'1 carta importada':ids.length+' cartas importadas'}${ya?`; ${ya} ya ${ya===1?'estaba':'estaban'} en la lista`:''}`;
+  if(malas.length){$('wImpT').value=malas.join('\n');impMsg(`${res}. No reconocí ${malas.length===1?'esta':'estas '+malas.length}; corrige el nombre y vuelve a importar.`,1)}
+  else{$('wImpT').value='';abrirImp(false)}
+  avisar(res+'.',ids.length?()=>intenta(()=>cambiarVarias(ids,{deleted_at:new Date().toISOString()})):null)
+ }catch(err){impMsg(/^Scryfall/.test(err.message||'')?err.message:errGuardar(err),1)}
+ finally{ok.disabled=false;ok.textContent='Importar'}});
 
 /* ================= arrastrar columnas ================= */
 let moviendo=null,arrastro=false; // arrastro: evita que soltar cuente como clic para ordenar
@@ -329,7 +379,7 @@ function zLista(){const w=zW,g=vers.get(grupoDe(low(w.card))),L=listaVer(w.card)
  $('zL').innerHTML=r.map(x=>`<li><button type="button" data-v="${esc(x.id)}" aria-pressed="${x.id===w.version}"><img alt="" loading="lazy" src="${esc(fotoSid(x.sid,'small'))}"><b>${money(x.p)}</b>${x===b?'<i>Más barata</i><br>':''}${esc(nomSet(x))} <small>#${esc(x.num)}${x.fin?' · '+ACAB[x.fin]:''}${x.dia?' · al '+fecha(x.dia):''}</small></button></li>`).join('')
   ||`<li class="note" style="grid-column:1/-1">${g===undefined?'Buscando versiones…':g===null?'No pude cargar las versiones. Prueba más tarde.':L.length?'Ninguna edición coincide.':'Card Kingdom no tiene precio para esta carta.'}</li>`}
 async function zUsar(v){const w=zW;zMsg='';
- try{await cambiar(w.id,{version:v})}catch(e){if(zW===w){zMsg=errVer(e);zPintar()}return}
+ try{await cambiar(w.id,{version:v})}catch(e){if(zW===w){zMsg=errGuardar(e);zPintar()}return}
  refila(w);cargarFotosCK();buscarRef();if(zW!==w||!zoom.open)return;
  zElige=false;zPintar();zFoto();if(!quieto.matches)zImg.animate([{transform:'scale(.94)',opacity:.4},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}
 zP.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;

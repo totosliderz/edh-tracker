@@ -52,6 +52,12 @@
 .wvers button:hover{border-color:var(--line)}.wvers button[aria-pressed=true]{border-color:var(--acc)}.wvers button:focus-visible{outline:3px solid var(--acc)}
 .wvers img{display:block;width:100%;aspect-ratio:63/88;border-radius:5px;background:var(--line);margin-bottom:4px}
 .wvers b{display:block;font-size:13px}.wvers i{font-style:normal;color:var(--good);font-weight:700}.wvers small{color:var(--mut);font-size:10px}
+.wimp{display:grid;gap:10px;margin:0 0 14px;padding:14px}.wimp label{font-size:14px;font-weight:600;color:var(--mut)}
+.wimp textarea{font:15px/1.4 Inter,sans-serif;width:100%;min-height:120px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.wimp p{margin:0;font-size:14px;font-weight:600}
+.wimpb{display:flex;gap:8px;align-items:end}.wimpb label{display:grid;gap:4px;flex:1}.wimpb select{width:min(320px,100%)}.wimpb .btn{min-height:44px;flex:none}
+.c-prio{width:92px}.wtabla .c-prio select{font-weight:700}.wtabla select[data-v=high]{color:var(--acc)}.wtabla select[data-v=mid]{color:var(--ink)}.wtabla select[data-v=low],.wtabla select[data-v=""]{color:var(--mut)}
+.sm-t{display:none}
 .wempty{text-align:center;padding:26px 18px;color:var(--mut)}
 .wsug{position:fixed;z-index:24;margin:0;padding:4px;list-style:none;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0006}
 .wsug li{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:38px;padding:5px 10px;border-radius:8px;cursor:pointer;font-weight:500;font-size:14px}
@@ -70,14 +76,16 @@
 /* celular: solo carta, precio, mazo y reemplazo, bien apretado para ver muchas cartas de una */
 @media(max-width:600px){
  .wlpage main{padding:10px 8px 70px}.wlpage .top{padding:8px 10px}.wlpage .top h1{font-size:22px}.wlpage .wback{min-height:32px;font-size:13px}
- .wlpage .sub{font-size:13px;margin-bottom:8px}.wbar{margin-bottom:8px;gap:8px}.wbar input{min-height:36px}.wbar .btn{min-height:36px;font-size:11px;padding:0 7px}.wbtns{gap:5px}.wzoom.elige>img{width:70px}
+ .wlpage .sub{font-size:13px;margin-bottom:8px}.wbar{margin-bottom:8px;gap:6px;flex-wrap:wrap}.wbar input{min-height:36px;width:100%}.wbtns{width:100%}.wbtns .btn{flex:1 1 auto!important}.wbar .btn{min-height:36px;font-size:11px;padding:0 7px}.wbtns{gap:5px}.wzoom.elige>img{width:70px}
  .wtabla{padding:0 4px;border-radius:10px;overflow-x:hidden}
  .wtabla table{min-width:0;table-layout:fixed;font-size:12px}
  .wtabla [data-k=tend],.wtabla [data-col=tend],.wtabla [data-k=tipo],.wtabla [data-k=cmc],.wtabla [data-k=color],.wtabla [data-k=fecha],
  .wtabla [data-col=tipo],.wtabla [data-col=cmc],.wtabla [data-col=color],.wtabla [data-col=fecha]{display:none}
  .wtabla th,.wtabla td{padding:0 2px}.wtabla td{line-height:1.1}
  .wtabla th button{font-size:11px;min-height:30px;width:100%;overflow:hidden;text-overflow:ellipsis;text-align:inherit}
- .wtabla [data-col=precio]{width:45px}.wtabla [data-col=mazo]{width:17%}.wtabla [data-col=sale]{width:19%}
+ .wtabla [data-col=precio]{width:45px}.wtabla [data-col=mazo]{width:15%}.wtabla [data-col=sale]{width:17%}.wtabla [data-col=prio]{width:29px}.c-prio{width:auto}
+ .wtabla td.c-prio{padding:0}.wtabla .c-prio select{padding:0;border:0;font-size:10.5px;letter-spacing:-.03em;text-align:center;text-align-last:center;text-overflow:clip}.wtabla th[data-col=prio]{padding:0}.wtabla th[data-col=prio] button{text-overflow:clip;text-align:center;font-size:10px;letter-spacing:-.03em}.lg-t{display:none}.sm-t{display:inline}
+ .wimp{padding:10px;border-radius:10px}.wimp textarea{font-size:16px;min-height:150px}
  .wtabla [data-col=foto]{width:26px}.wtabla [data-col=foto] button{visibility:hidden}.wtabla .c-foto{padding:1px}.wtabla .wfoto{width:22px;border-radius:2px}
  .c-carta,.c-mazo,.c-sale{min-width:0}
  .wtabla td input,.wtabla td select{min-height:28px;padding:0 2px;font-size:11px;letter-spacing:-.01em;border-radius:6px}

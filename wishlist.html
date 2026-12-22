@@ -16,7 +16,13 @@
 <main>
  <p class="sub" id="wSub">Cargando wishlist…</p>
  <div id="wApp" hidden>
-  <div class="wbar"><input id="fTxt" type="search" placeholder="Buscar carta, tipo o mazo" aria-label="Buscar en la wishlist"><div class="wbtns"><button class="btn sm" type="button" id="wBarato" title="Buscar la versión más barata de todas las cartas de la lista">Usar las más baratas</button><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div></div>
+  <div class="wbar"><input id="fTxt" type="search" placeholder="Buscar carta, tipo o mazo" aria-label="Buscar en la wishlist"><div class="wbtns"><button class="btn sm" type="button" id="wImp" aria-expanded="false" aria-controls="wImpF">Importar lista de cartas</button><button class="btn sm" type="button" id="wBarato" title="Buscar la versión más barata de todas las cartas de la lista">Usar las más baratas</button><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div></div>
+  <form class="card wimp" id="wImpF" hidden>
+   <label for="wImpT">Pega tu lista, una carta por línea</label>
+   <textarea id="wImpT" rows="8" spellcheck="false" placeholder="1 Sol Ring&#10;Smothering Tithe&#10;1x Cyclonic Rift (2X2) 47"></textarea>
+   <p id="wImpM" role="status" hidden></p>
+   <div class="wimpb"><label>Para el mazo<select id="wImpD"></select></label><button class="btn sm" type="button" id="wImpX">Cancelar</button><button class="btn sm pri" id="wImpOk">Importar</button></div>
+  </form>
   <div class="card wtabla" id="wList"></div>
   <p class="note" id="wFoot"></p>
   <details class="card whist" id="wHist"><summary id="wHistT">Historial</summary><div class="scroll" id="wHistB"></div></details>

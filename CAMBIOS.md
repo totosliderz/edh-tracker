@@ -1,5 +1,9 @@
 # Historial de versiones del EDH Tracker
 
+## v2.11 · 22/12/2026
+- wishlist: botón Importar lista de cartas, para pegar una lista completa y agregarlas todas de una vez
+- wishlist: nueva columna Prioridad (low, mid, high), que se puede ordenar
+
 ## v2.10 · 22/12/2026
 - wishlist: tendencia del precio en 30 días (sube en rojo, baja en verde), en una columna ordenable; en el celular va bajo el precio
 - wishlist: al tocar la foto se puede elegir otra versión de la carta y seguir el precio de esa, o volver a la más barata
