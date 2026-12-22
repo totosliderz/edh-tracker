@@ -1,5 +1,8 @@
 # Historial de versiones del EDH Tracker
 
+## v2.7 · 22/12/2026
+- la tarea que mantiene activa la base ahora corre a diario y escribe un latido
+
 ## v2.6 · 12/12/2026
 - logros: se quitan los de ganar con mazo de 1, 3, 4 o 5 colores e incoloro, los de mazos armados y el de ganar en un paseo
 - logros: los de mazos cuentan mazos distintos jugados (5, 10, 20 y 30)

@@ -43,6 +43,6 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 - Partidas por chat: 4 commanders, ganador con "W", fecha. Deduce jugador por dueño del mazo; commanders con varios dueños (Ashling, Hearthhull, Azula, Omnath, Frodo/Sam) se resuelven por descarte en la partida. Si es ambiguo, pregunta antes de subir.
 
 ## Otros
-- Workflow `mantener-supabase.yml` evita la pausa de Supabase; GitHub lo apaga tras 60 días sin commits (reactivar en Actions).
+- Workflow `mantener-supabase.yml` evita la pausa de Supabase: corre a diario y llama a `latido()` (`supabase/keepalive.sql`), con reintentos; GitHub lo apaga tras 60 días sin commits (reactivar en Actions).
 - Sin respaldos automáticos: ⚙ Ajustes → "Copiar JSON".
 - Pendiente: mostrar últimas stats guardadas si Supabase no responde; importar partidas pegando texto.

@@ -1,13 +1,15 @@
 # Mantiene despierta la base de datos de Supabase.
-# El plan gratis de Supabase pausa el proyecto tras 7 días sin actividad;
-# esta tarea hace una consulta pequeña cada 3 días para que eso no pase.
+# El plan gratis de Supabase pausa el proyecto tras 7 días con poca actividad.
+# Una lectura chica cada 3 días no alcanzó (aviso del 20 dic 2026), así que ahora
+# corre todos los días y escribe un "latido" en la base con la función latido()
+# (ver supabase/keepalive.sql). Si esa función aún no existe, hace la lectura de antes.
 # Usa la URL y la clave pública que ya están en config.js (no necesita secretos).
 # Para probarla a mano: pestaña Actions del repo → "Mantener Supabase activo" → Run workflow.
 name: Mantener Supabase activo
 
 on:
   schedule:
-    - cron: '23 15 */3 * *'   # cada 3 días, 12:23 hora de Chile (15:23 UTC)
+    - cron: '23 15 * * *'   # todos los días, 12:23 hora de Chile (15:23 UTC)
   workflow_dispatch:
 
 jobs:
@@ -15,15 +17,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Consultar la base de datos
+      - name: Latido a la base de datos
         run: |
           URL=$(sed -n "s/.*supabaseUrl: *'\([^']*\)'.*/\1/p" config.js | sed 's#/rest/v1/*$##; s#/*$##')
           KEY=$(sed -n "s/.*supabaseKey: *'\([^']*\)'.*/\1/p" config.js)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No encontré la URL o la clave en config.js"; exit 1; fi
-          code=$(curl -s -o respuesta.json -w '%{http_code}' "$URL/rest/v1/matches?select=id&order=id.desc&limit=1" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
-          echo "Respuesta de Supabase: HTTP $code"; cat respuesta.json; echo
-          if [ "$code" != "200" ]; then
-            echo "::error::Supabase no respondió bien (HTTP $code). Si está pausado, entra al panel de Supabase y toca Resume project."
-            exit 1
+
+          # Reintenta hasta 4 veces: Supabase a veces responde un error pasajero (por ejemplo HTTP 526).
+          intentar() {
+            for i in 1 2 3 4; do
+              code=$(curl -s -o respuesta.json -w '%{http_code}' "$@" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+              case "$code" in 2*|404) return 0 ;; esac
+              echo "Intento $i: HTTP $code, reintento en $((i*30)) s"; sleep $((i*30))
+            done
+          }
+
+          intentar -X POST "$URL/rest/v1/rpc/latido" -H "Content-Type: application/json" -d '{}'
+          echo "Latido: HTTP $code"; cat respuesta.json; echo
+          if [ "$code" = "404" ]; then
+            echo "::warning::Falta la función latido() en Supabase (pega supabase/keepalive.sql en el SQL Editor). Hago solo una lectura."
+            intentar "$URL/rest/v1/matches?select=id&order=id.desc&limit=1"
+            echo "Lectura: HTTP $code"; cat respuesta.json; echo
           fi
+          case "$code" in
+            2*) ;;
+            *) echo "::error::Supabase no respondió bien (HTTP $code). Si está pausado, entra al panel de Supabase y toca Restore project."; exit 1 ;;
+          esac
