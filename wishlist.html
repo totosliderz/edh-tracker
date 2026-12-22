@@ -16,24 +16,15 @@
 <main>
  <p class="sub" id="wSub">Cargando wishlist…</p>
  <div id="wApp" hidden>
-  <form class="card wform" id="wForm" autocomplete="off">
-   <h2 id="wfTitle">Agregar a la wishlist</h2>
-   <div class="wfields">
-    <label>Carta que necesito<span class="combo"><input id="wCard" placeholder="Escribe el nombre" role="combobox" aria-expanded="false" aria-controls="wCardL" aria-autocomplete="list"><ul id="wCardL" role="listbox" hidden></ul></span></label>
-    <label>Para el mazo<select id="wDeck"></select></label>
-    <label>Reemplaza a<span class="combo"><input id="wRep" placeholder="Elige primero un mazo" role="combobox" aria-expanded="false" aria-controls="wRepL" aria-autocomplete="list" disabled><ul id="wRepL" role="listbox" hidden></ul></span></label>
-    <div class="wbtns"><button class="btn pri" id="wSave">Agregar</button><button class="btn" type="button" id="wCancel" hidden>Cancelar</button></div>
-   </div>
-   <p class="note" id="wHint"></p>
-   <p class="werr" id="wErr" role="alert" hidden></p>
-  </form>
-  <div class="wbar"><div class="chips" id="wDecks" role="group" aria-label="Ver por mazo"></div><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div>
-  <div id="wList" aria-live="polite"></div>
+  <div class="wbar"><input id="fTxt" type="search" placeholder="Buscar carta, tipo o mazo" aria-label="Buscar en la wishlist"><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div>
+  <div class="card wtabla" id="wList"></div>
   <p class="note" id="wFoot"></p>
+  <details class="card whist" id="wHist"><summary id="wHistT">Historial</summary><div class="scroll" id="wHistB"></div></details>
  </div>
 </main>
-<dialog id="wDlg" aria-labelledby="wdT"><div class="dlg" id="wDlgB"></div></dialog>
-<div class="wtoast" id="wToast" role="status" hidden><span></span><button class="btn sm" type="button">Deshacer</button></div>
+<ul class="wsug" id="wSug" role="listbox" hidden></ul>
+<div class="wtoast" id="wToast" role="status" hidden><span></span><a class="btn sm pri" target="_blank" rel="noopener" hidden></a><button class="btn sm" type="button" hidden>Deshacer</button></div>
+<dialog class="wzoom" id="wZoom"><img alt=""></dialog>
 <img class="wpeek" id="wPeek" alt="" hidden>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

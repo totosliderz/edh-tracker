@@ -21,7 +21,7 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 - `matches`(id, played_on, turns, duration_min, winner, seats jsonb `[{p, deck}]`, deleted_at): borrar = papelera.
 - `events` = paseos/GP. `ideas` = retos (la web agrega/edita; borrar = `deleted_at`).
 - `matches_history`/`decks_history` los llena el trigger `log_change()`, que debe ser **security definer** (si no, falla editar/borrar).
-- `wishlist`(player, card, deck_id, deck_name, replaces, bought_at, deleted_at): comprada = `bought_at`, quitada = `deleted_at`. `deck_id` = id de la Biblioteca, o de `decks` si el mazo no está ahí. SQL en `supabase/wishlist.sql`.
+- `wishlist`(player, card, deck_id, deck_name, replaces, bought_at, deleted_at): comprada = `bought_at`, quitada = `deleted_at`. `deck_id` = id de la Biblioteca, o de `decks` si el mazo no está ahí; `''` = sin mazo. Las compradas y quitadas forman el historial. SQL en `supabase/wishlist.sql`.
 - RLS: la web lee, agrega y edita, pero no borra filas.
 
 ## Reglas (decididas por Toto)

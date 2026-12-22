@@ -1,5 +1,14 @@
 # Historial de versiones del EDH Tracker
 
+## v2.9 · 22/12/2026
+- wishlist: ahora es una sola tabla con foto, nombre, tipo, coste, color, precio, mazo, carta que reemplaza y fecha
+- wishlist: todo se agrega y se edita en la misma tabla, sin ventanas; tipo, coste, color y precio se llenan solos
+- wishlist: el mazo y la carta que reemplaza son opcionales
+- wishlist: las columnas se ordenan con un clic y se cambian de lugar arrastrándolas (se recuerda)
+- wishlist: las cartas compradas o quitadas quedan en un historial y se pueden devolver a la lista
+- wishlist: en el celular la tabla es compacta y muestra solo foto, carta, precio, mazo y carta que reemplaza, con botones chicos
+- wishlist: al tocar la foto de una carta se agranda con una animación; se cierra tocando afuera
+
 ## v2.8 · 22/12/2026
 - perfil de jugador: nuevo botón Wishlist junto a Estadísticas y Biblioteca; abre la wishlist personal en otra pestaña
 - wishlist: cada carta se guarda con el mazo que la va a usar y la carta que reemplaza, con sugerencias sacadas de la lista de ese mazo

@@ -5,7 +5,7 @@ create table if not exists wishlist (
   id bigint generated always as identity primary key,
   player text not null references players(name) on update cascade,
   card text not null,                  -- carta que falta comprar
-  deck_id text not null,               -- id del mazo en la Biblioteca (Moxfield/Archidekt) o en decks
+  deck_id text not null,               -- id del mazo en la Biblioteca (Moxfield/Archidekt) o en decks; '' = sin mazo
   deck_name text not null default '',  -- nombre al guardarla, por si el mazo desaparece
   replaces text,                       -- carta del mazo que sale (opcional)
   bought_at timestamptz,
