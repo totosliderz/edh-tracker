@@ -1,5 +1,11 @@
 # Historial de versiones del EDH Tracker
 
+## v2.10 · 22/12/2026
+- wishlist: tendencia del precio en 30 días (sube en rojo, baja en verde), en una columna ordenable; en el celular va bajo el precio
+- wishlist: al tocar la foto se puede elegir otra versión de la carta y seguir el precio de esa, o volver a la más barata
+- wishlist: botón Usar las más baratas, que busca la versión más barata de todas las cartas de la lista
+- wishlist: la foto es la de la edición a la que corresponde el precio; la más barata ahora también considera las foil
+
 ## v2.9 · 22/12/2026
 - wishlist: ahora es una sola tabla con foto, nombre, tipo, coste, color, precio, mazo, carta que reemplaza y fecha
 - wishlist: todo se agrega y se edita en la misma tabla, sin ventanas; tipo, coste, color y precio se llenan solos

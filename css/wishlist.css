@@ -3,7 +3,7 @@
 .wlpage .top,.wlpage main{max-width:1560px}
 .wlpage .top{padding-bottom:12px}.wback{display:inline-flex;align-items:center;text-decoration:none}
 .wbar{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:0 0 14px}
-.wbar input{width:min(340px,100%)}.wbar .btn{flex:none}
+.wbar input{width:min(340px,100%)}.wbar .btn{flex:none}.wbtns{display:flex;gap:8px;flex:none}
 .wtabla{padding:0 8px;overflow-x:auto;scroll-padding:0 120px 0 10px}
 .wtabla table{min-width:1080px;font-size:14px}
 .wtabla td{padding:6px 8px}.wtabla tbody tr:last-child td{border-bottom:0}
@@ -30,6 +30,7 @@
 .wtag{display:block;padding-left:9px;color:var(--good);font-weight:600;font-size:12px}
 .wprice{font-weight:700;font-size:15px}.wprice a{color:inherit;text-decoration:none}.wprice a:hover{color:var(--acc)}
 .wprice small{display:block;font-weight:500;font-size:11px;color:var(--mut)}
+.wten{font-weight:700;font-size:14px;color:var(--mut);white-space:nowrap}.wten.sube{color:var(--sale)}.wten.baja{color:var(--good)}.wprice .wten{display:none}
 .wacc{display:flex;gap:6px;justify-content:flex-end}
 .wok,.wx{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--good);background:none;color:var(--good);font-size:18px;line-height:1;cursor:pointer}
 .wok:hover{background:var(--good);color:var(--panel)}
@@ -38,6 +39,19 @@
 .wfoto:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wzoom{margin:auto;padding:0;width:fit-content;height:fit-content;outline:0;max-width:none;max-height:none;background:none;overflow:visible}
 .wzoom img{display:block;width:min(82vw,400px,57vh);aspect-ratio:63/88;border-radius:4.75%/3.4%;box-shadow:0 24px 60px #000b}
+.wzoom{color:var(--ink)}.wzoom>img{margin:0 auto}
+.wzoom.elige{width:min(94vw,520px)}.wzoom.elige>img{width:92px}
+.wzp{margin:12px auto 0;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);width:min(82vw,400px)}
+.wzoom.elige .wzp{width:auto}
+.wzp p{margin:0;font-size:14px;line-height:1.35}.wzp p b{font-size:15px}.wzp .wprice{font-size:15px}.wzp .wprice .wten{display:inline;font-size:13px;margin-left:6px}
+.wzp .note{font-size:12px;margin-top:3px}
+.wzb{display:flex;gap:8px;margin-top:10px}.wzb .btn{flex:1;padding:0 6px;font-size:13px;white-space:nowrap}.wzb .btn:disabled{opacity:.5;cursor:default}
+.wzp input{width:100%;min-height:38px;margin-top:10px}
+.wvers{align-items:start;list-style:none;margin:10px 0 0;padding:2px;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;max-height:min(46vh,430px);overflow-y:auto;overscroll-behavior:contain}
+.wvers button{display:block;width:100%;padding:5px;border:2px solid transparent;border-radius:10px;background:var(--panel2);color:var(--ink);font:500 11px/1.25 Inter,sans-serif;text-align:left;cursor:pointer}
+.wvers button:hover{border-color:var(--line)}.wvers button[aria-pressed=true]{border-color:var(--acc)}.wvers button:focus-visible{outline:3px solid var(--acc)}
+.wvers img{display:block;width:100%;aspect-ratio:63/88;border-radius:5px;background:var(--line);margin-bottom:4px}
+.wvers b{display:block;font-size:13px}.wvers i{font-style:normal;color:var(--good);font-weight:700}.wvers small{color:var(--mut);font-size:10px}
 .wempty{text-align:center;padding:26px 18px;color:var(--mut)}
 .wsug{position:fixed;z-index:24;margin:0;padding:4px;list-style:none;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0006}
 .wsug li{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:38px;padding:5px 10px;border-radius:8px;cursor:pointer;font-weight:500;font-size:14px}
@@ -56,10 +70,10 @@
 /* celular: solo carta, precio, mazo y reemplazo, bien apretado para ver muchas cartas de una */
 @media(max-width:600px){
  .wlpage main{padding:10px 8px 70px}.wlpage .top{padding:8px 10px}.wlpage .top h1{font-size:22px}.wlpage .wback{min-height:32px;font-size:13px}
- .wlpage .sub{font-size:13px;margin-bottom:8px}.wbar{margin-bottom:8px;gap:8px}.wbar input{min-height:36px}.wbar .btn{min-height:36px;font-size:12px;padding:0 10px}
+ .wlpage .sub{font-size:13px;margin-bottom:8px}.wbar{margin-bottom:8px;gap:8px}.wbar input{min-height:36px}.wbar .btn{min-height:36px;font-size:11px;padding:0 7px}.wbtns{gap:5px}.wzoom.elige>img{width:70px}
  .wtabla{padding:0 4px;border-radius:10px;overflow-x:hidden}
  .wtabla table{min-width:0;table-layout:fixed;font-size:12px}
- .wtabla [data-k=tipo],.wtabla [data-k=cmc],.wtabla [data-k=color],.wtabla [data-k=fecha],
+ .wtabla [data-k=tend],.wtabla [data-col=tend],.wtabla [data-k=tipo],.wtabla [data-k=cmc],.wtabla [data-k=color],.wtabla [data-k=fecha],
  .wtabla [data-col=tipo],.wtabla [data-col=cmc],.wtabla [data-col=color],.wtabla [data-col=fecha]{display:none}
  .wtabla th,.wtabla td{padding:0 2px}.wtabla td{line-height:1.1}
  .wtabla th button{font-size:11px;min-height:30px;width:100%;overflow:hidden;text-overflow:ellipsis;text-align:inherit}
@@ -73,7 +87,7 @@
  .wtabla td input:focus{font-size:16px} /* con menos, iPhone hace zoom al escribir */
  .wmz a,.wtabla .wtag,.wtabla .wprice .ck{display:none}
  .wtabla .c-carta:has(.wtag) input{color:var(--good)}
- .wtabla .wprice{font-size:11px;font-weight:600}.wtabla .wprice small{font-size:9px}
+ .wtabla .wprice{font-size:11px;font-weight:600}.wtabla .wprice small{font-size:9px}.wtabla .wprice .wten{display:block;font-size:9px;line-height:1.1}
  .wtabla tr>:last-child{width:46px;right:0;padding:0 0 0 2px}
  .wtabla .wacc{gap:4px;justify-content:center}
  .wtabla .wok,.wtabla .wx{width:20px;height:20px;border-width:1px;font-size:11px;padding:0}

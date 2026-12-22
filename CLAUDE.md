@@ -21,7 +21,7 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 - `matches`(id, played_on, turns, duration_min, winner, seats jsonb `[{p, deck}]`, deleted_at): borrar = papelera.
 - `events` = paseos/GP. `ideas` = retos (la web agrega/edita; borrar = `deleted_at`).
 - `matches_history`/`decks_history` los llena el trigger `log_change()`, que debe ser **security definer** (si no, falla editar/borrar).
-- `wishlist`(player, card, deck_id, deck_name, replaces, bought_at, deleted_at): comprada = `bought_at`, quitada = `deleted_at`. `deck_id` = id de la Biblioteca, o de `decks` si el mazo no está ahí; `''` = sin mazo. Las compradas y quitadas forman el historial. SQL en `supabase/wishlist.sql`.
+- `wishlist`(player, card, deck_id, deck_name, replaces, version, bought_at, deleted_at): comprada = `bought_at`, quitada = `deleted_at`. `deck_id` = id de la Biblioteca, o de `decks` si el mazo no está ahí; `''` = sin mazo. `version` = `idScryfall:acabado`; vacío = sigue la más barata. Las compradas y quitadas forman el historial. SQL en `supabase/wishlist.sql`.
 - RLS: la web lee, agrega y edita, pero no borra filas.
 
 ## Reglas (decididas por Toto)
@@ -45,6 +45,6 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 
 ## Otros
 - Workflow `mantener-supabase.yml` evita la pausa de Supabase: corre a diario y llama a `latido()` (`supabase/keepalive.sql`), con reintentos; GitHub lo apaga tras 60 días sin commits (reactivar en Actions).
-- Workflow `precios-ck.yml`: precios Card Kingdom (vía MTGJSON; la tienda y Moxfield bloquean consultas directas) a `ck.json` en la rama `precios`, a diario. No mezclar esa rama con `main`.
+- Workflow `precios-ck.yml`: precios Card Kingdom (vía MTGJSON; la tienda y Moxfield bloquean consultas directas) a `ck.json` en la rama `precios`, a diario, con el precio de hace 30 días de la misma versión (para la tendencia), y a `v/*.json` (precio de cada versión, 256 archivos por hash del nombre). No mezclar esa rama con `main`.
 - Sin respaldos automáticos: ⚙ Ajustes → "Copiar JSON".
 - Pendiente: mostrar últimas stats guardadas si Supabase no responde; importar partidas pegando texto.

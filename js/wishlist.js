@@ -51,13 +51,25 @@ const activos=()=>items.filter(x=>!x.bought_at&&!x.deleted_at);
 /* ================= precios ================= */
 // Card Kingdom (archivo diario). Si una carta no está ahí, referencia TCGplayer desde Scryfall, siempre rotulada.
 let ck=null,ckFecha='';const ref=new Map(),cola=[];let andando=false;
-function precio(n){
- const k=low(n),x=ck&&(ck[k]||ck[k.split(' // ')[0]]);
- if(x)return{p:x[0],src:'ck',set:x[1],foil:!!x[3],u:x[2]?'https://mtgjson.com/links/'+x[2]:'https://www.cardkingdom.com/catalog/search?filter%5Bname%5D='+encodeURIComponent(n)};
+function precio(q){ // q = nombre de carta, o fila de la wishlist (respeta la versión elegida)
+ if(typeof q!=='string'){if(q.version)return precioVer(q);q=q.card}
+ const k=low(q),x=ck&&(ck[k]||ck[k.split(' // ')[0]]);
+ if(x)return{p:x[0],src:'ck',set:x[1],foil:!!x[3],antes:x[4]||0,u:linkCK(x[2],q)};
  return ref.get(k)||null}
+const linkCK=(l,n)=>l?'https://mtgjson.com/links/'+l:'https://www.cardkingdom.com/catalog/search?filter%5Bname%5D='+encodeURIComponent(n);
+/* versiones: w.version = "id de Scryfall:acabado"; vacío = la más barata de cada día. Los archivos por grupo los arma .github/precios-ck.mjs */
+const grupoDe=n=>{let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))|0;return((h>>>0)%256).toString(16).padStart(2,'0')};
+const ACAB=['','Foil','Foil etched'],vers=new Map();let sets={};
+async function bajarVer(card){const g=grupoDe(low(card));if(vers.get(g))return;
+ try{const r=await fetch(PRECIOS.replace('ck.json','v/'+g+'.json'));if(!r.ok)throw 0;vers.set(g,await r.json())}catch(e){vers.set(g,null)}}
+async function bajarSets(){if(Object.keys(sets).length)return;try{const r=await fetch(PRECIOS.replace('ck.json','sets.json'));if(r.ok)sets=await r.json()}catch(e){}}
+const listaVer=card=>((vers.get(grupoDe(low(card)))||{})[low(card)]||[]).map(x=>({id:x[0]+':'+x[1],sid:x[0],fin:x[1],set:x[2],num:x[3],p:x[4],l:x[5],antes:x[6]||0,dia:x[7]||''}));
+function precioVer(w){if(!vers.has(grupoDe(low(w.card))))return null;
+ const v=listaVer(w.card).find(x=>x.id===w.version);return v?{p:v.p,src:'ck',set:v.set,foil:v.fin>0,antes:v.antes,dia:v.dia,fija:1,u:linkCK(v.l,w.card)}:{p:0,src:'ck'}}
+async function cargarVersiones(){const f=activos().filter(w=>w.version);if(!f.length)return;await Promise.all([...new Map(f.map(w=>[grupoDe(low(w.card)),w.card])).values()].map(bajarVer));refrescar()}
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 async function buscarRef(){
- for(const x of activos()){const k=low(x.card);if(!precio(x.card)&&!cola.includes(k))cola.push(k)}
+ for(const x of activos()){const k=low(x.card);if(!x.version&&!precio(x.card)&&!cola.includes(k))cola.push(k)}
  if(andando)return;andando=true;let fallas=0;
  while(cola.length){const k=cola[0];
   try{const r=await fetch('https://api.scryfall.com/cards/search?order=usd&dir=asc&unique=prints&q='+encodeURIComponent(`!"${k}" -is:digital`));
@@ -71,12 +83,16 @@ async function buscarRef(){
  andando=false}
 async function cargarPrecios(){
  try{const r=await fetch(PRECIOS);if(!r.ok)throw 0;const j=await r.json();ck=j.c;ckFecha=j.fecha}catch(e){ck=null}
- refrescar();buscarRef()}
+ refrescar();buscarRef();cargarFotosCK()}
 function precioHTML(n){const x=precio(n);
  if(!x)return'<small>buscando precio…</small>';
  if(!x.p)return'<small>sin precio</small>';
- return`<a href="${esc(x.u)}" target="_blank" rel="noopener" title="Versión más barata: ${esc(x.set)}">${money(x.p)}<small class="${x.src}">${x.src==='ck'?'Card Kingdom':'ref. TCGplayer'} · ${esc(x.set)}${x.foil?' foil':''}</small></a>`}
-const suma=arr=>arr.reduce((a,x)=>a+((precio(x.card)||{}).p||0),0);
+ return`<a href="${esc(x.u)}" target="_blank" rel="noopener" title="${x.fija?'Versión elegida':'Versión más barata'}: ${esc(x.set)}">${money(x.p)}<small class="${x.src}">${x.src==='ck'?'Card Kingdom':'ref. TCGplayer'} · ${esc(x.set)}${x.foil?' foil':''}${x.fija?' · elegida':''}</small>${x.dia?`<small>al ${fecha(x.dia)}</small>`:''}</a>`}
+// Cambio en 30 días de la misma versión: null = sin dato. Menos de 5% se muestra como "=".
+const cambio=n=>{const x=precio(n);return x&&x.p&&x.antes?(x.p-x.antes)/x.antes:null};
+function tendHTML(n){const c=cambio(n);if(c===null)return'';const igual=Math.abs(c)<.05,x=precio(n),pc=Math.round(Math.abs(c)*100)+'%';
+ return`<span class="wten ${igual?'':c>0?'sube':'baja'}" title="Hace 30 días: ${money(x.antes)}" aria-label="${igual?'Precio estable':(c>0?'Subió ':'Bajó ')+pc} en 30 días">${igual?'=':(c>0?'▲ ':'▼ ')+pc}</span>`}
+const suma=arr=>arr.reduce((a,x)=>a+((precio(x)||{}).p||0),0);
 
 /* ================= datos de cada carta ================= */
 // Foto, tipo, coste y colores, en grupos de 75 por consulta para que Scryfall no corte por exceso.
@@ -95,26 +111,39 @@ async function cargarDatos(){
  if(todo.length)refrescar();
  if(falla&&++fallasD<4)setTimeout(cargarDatos,20000);else if(!falla)fallasD=0}
 
+// Foto de la edición más barata, para que la imagen calce con el precio que se muestra
+const fotosCK=new Map(),claveCK=n=>{const x=precio(n);return x&&x.src==='ck'&&x.set?frente(n)+'|'+x.set:''};
+async function cargarFotosCK(){
+ const m=new Map();for(const w of items)if(!w.version){const k=claveCK(w.card);if(k&&!fotosCK.has(k))m.set(k,{name:w.card.split(' // ')[0],set:k.split('|')[1].toLowerCase()})}
+ const todo=[...m];if(!todo.length)return;
+ for(let i=0;i<todo.length;i+=75){const g=todo.slice(i,i+75);for(const[k]of g)fotosCK.set(k,null);
+  try{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:g.map(x=>x[1])})});if(!r.ok)throw 0;
+   for(const c of(await r.json()).data||[]){const u=c.image_uris||((c.card_faces||[])[0]||{}).image_uris;if(u)fotosCK.set(frente(c.name)+'|'+c.set.toUpperCase(),{small:u.small,normal:u.normal})}}catch(e){}}
+ refrescar()}
+const fotoSid=(s,v)=>`https://cards.scryfall.io/${v}/front/${s[0]}/${s[1]}/${s}.jpg`;
+const fotoDe=(w,v)=>w.version?fotoSid(w.version.split(':')[0],v):(fotosCK.get(claveCK(w.card))||{})[v]||dato(w.card)[v]||(datos.has(frente(w.card))?img(w.card,v):'');
+
 /* ================= tabla ================= */
 const nomMazo=x=>x.deck_id?(mazo(x.deck_id)||{}).name||x.deck_name||'Mazo sin nombre':'';
 const dia=d=>d?new Date(d).toLocaleDateString('es-CL',{day:'numeric',month:'numeric',year:'numeric'}).replace(/-/g,'/'):'–';
 const pips=c=>`<span class="pips" title="${esc(c)}">${c.split('').map(x=>`<i class="pip" style="background:var(--m${x})"></i>`).join('')}</span>`;
-const fotoHTML=n=>`<button type="button" class="wfoto" data-zoom="${esc(n)}" data-peek="${esc(n)}" aria-label="Ver ${esc(n)} en grande"><img alt="" loading="lazy" src="${esc(dato(n).small||(datos.has(frente(n))?img(n,'small'):''))}" onerror="this.style.visibility='hidden'"></button>`;
+const fotoHTML=w=>{const s=fotoDe(w,'small');return s?`<button type="button" class="wfoto" data-zoom="${w.id}" data-peek="${esc(w.card)}" data-src="${esc(fotoDe(w,'normal'))}" aria-label="Ver ${esc(w.card)} en grande"><img alt="" loading="lazy" src="${esc(s)}" onerror="this.style.visibility='hidden'"></button>`:'<span class="wfoto"></span>'};
 // v = valor para ordenar (null va al final) · h = contenido · auto = se llena solo según la carta
 const COLS={
- foto:{t:'Foto',auto:1,h:w=>dato(w.card).small||datos.has(frente(w.card))?fotoHTML(w.card):'<span class="wfoto"></span>'},
+ foto:{t:'Foto',auto:1,h:w=>fotoHTML(w)},
  carta:{t:'Carta',v:w=>plano(w.card),h:w=>`<input data-c="card" value="${esc(w.card)}" aria-label="Carta" autocomplete="off" spellcheck="false">${enMazo(mazo(w.deck_id),w.card)?'<span class="wtag">Ya está en el mazo</span>':''}`},
  tipo:{t:'Tipo',auto:1,v:w=>dato(w.card).tipo||null,h:w=>esc(dato(w.card).tipo||'')},
  cmc:{t:'CMC',auto:1,n:1,v:w=>dato(w.card).cmc??null,h:w=>dato(w.card).cmc??''},
  color:{t:'Color',auto:1,v:w=>{const c=dato(w.card).col;return c?(c==='C'?'9':c.length+[...c].map(x=>'WUBRG'.indexOf(x)).join('')):null},h:w=>dato(w.card).col?pips(dato(w.card).col):''},
- precio:{t:'Precio',auto:1,n:1,desc:1,v:w=>(precio(w.card)||{}).p||null,h:w=>`<div class="wprice">${precioHTML(w.card)}</div>`},
+ precio:{t:'Precio',auto:1,n:1,desc:1,v:w=>(precio(w)||{}).p||null,h:w=>`<div class="wprice">${precioHTML(w)}${tendHTML(w)}</div>`},
+ tend:{t:'Tendencia',auto:1,n:1,desc:1,v:w=>cambio(w),h:w=>tendHTML(w)},
  mazo:{t:'Mazo',v:w=>plano(nomMazo(w))||null,h:w=>{const d=mazo(w.deck_id);
   return`<div class="wmz"><select data-c="deck" aria-label="Mazo para ${esc(w.card)}">${opciones(w,d)}</select>${d&&d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener" title="Abrir en ${sitio(d)}" aria-label="Abrir ${esc(d.name)} en ${sitio(d)}">↗</a>`:''}</div>`}},
  sale:{t:'Reemplaza a',v:w=>plano(w.replaces)||null,h:w=>`<input data-c="rep" value="${esc(w.replaces||'')}" placeholder="${w.deck_id?'Opcional':'Elige un mazo'}" ${w.deck_id?'':'disabled'} aria-label="Carta que reemplaza ${esc(w.card)}" autocomplete="off" spellcheck="false">`},
  fecha:{t:'Agregada',n:1,desc:1,v:w=>Date.parse(w.created_at)||null,h:w=>dia(w.created_at)}};
 const guardado=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))||def}catch(e){return def}};
 const recordar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cols=guardado('edh-wishlist-cols',[]).filter(c=>COLS[c]);cols=[...new Set([...cols,...Object.keys(COLS)])];
+let cols=guardado('edh-wishlist-cols',[]).filter(c=>COLS[c]);if(cols.length&&!cols.includes('tend'))cols.splice(cols.indexOf('precio')+1,0,'tend');cols=[...new Set([...cols,...Object.keys(COLS)])];
 let orden=guardado('edh-wishlist-orden',{k:'fecha',d:-1});if(!COLS[orden.k]||!COLS[orden.k].v)orden={k:'fecha',d:-1};
 
 function opciones(w,d){
@@ -135,10 +164,10 @@ function pintar(){
   ${r.map(fila).join('')}</tbody></table>${r.length?'':`<p class="wempty">${activos().length?'Ninguna carta coincide con la búsqueda.':'La wishlist está vacía. Escribe arriba el nombre de una carta.'}</p>`}`;
  resumen();historial()}
 function resumen(){
- const n=activos().length,r=visibles(),tot=suma(r),falta=activos().some(x=>(precio(x.card)||{}).src!=='ck');
- $('wCopy').hidden=!n;$('wSub').hidden=false;
+ const n=activos().length,r=visibles(),tot=suma(r),falta=activos().some(x=>(precio(x)||{}).src!=='ck');
+ $('wCopy').hidden=$('wBarato').hidden=!n;$('wSub').hidden=false;
  $('wSub').textContent=n?`${r.length<n?r.length+' de ':''}${n} carta${n===1?'':'s'} por comprar${tot?` · ${money(tot)} en total`:''}`:'Cartas que quieres comprar.';
- $('wFoot').innerHTML=(n?`Precios en dólares de la versión más barata${ck?`, Card Kingdom al ${fecha(ckFecha)}`:''}. No indican si hay stock.${falta?' Las que dicen “ref. TCGplayer” no tienen precio de Card Kingdom por ahora.':''}`:'')
+ $('wFoot').innerHTML=(n?`Precios en dólares de la versión más barata, salvo donde elegiste una${ck?`, Card Kingdom al ${fecha(ckFecha)}`:''}. No indican si hay stock.${r.some(x=>cambio(x)!==null)?' Tendencia: cambio en 30 días de esa misma versión.':''}${falta?' Las que dicen “ref. TCGplayer” no tienen precio de Card Kingdom por ahora.':''}`:'')
   +(lib&&lib.synced_at?` Listas de mazos leídas el ${fecha(lib.synced_at)}; se actualizan en la <a href="library.html?p=${encodeURIComponent(P)}">Biblioteca</a>.`:'')}
 // Repinta sin interrumpir: si se está escribiendo en la tabla, solo toca las celdas que se llenan solas.
 function refrescar(){
@@ -155,9 +184,9 @@ function refila(w){const tr=$('wList').querySelector(`tr[data-id="${w.id}"]`);if
 function historial(){
  const cu=x=>x.bought_at||x.deleted_at,h=items.filter(cu).sort((a,b)=>Date.parse(cu(b))-Date.parse(cu(a)));
  $('wHistT').textContent=`Historial (${h.length})`;
- $('wHistB').innerHTML=h.length?`<table><thead><tr><th></th><th>Carta</th><th>Mazo</th><th>Reemplaza a</th><th>Estado</th><th></th></tr></thead><tbody>${h.map(w=>`<tr><td class="c-foto">${fotoHTML(w.card)}</td><td><b>${esc(w.card)}</b></td><td>${esc(nomMazo(w))||'–'}</td><td>${esc(w.replaces)||'–'}</td><td>${w.bought_at?'Comprada':'Quitada'} el ${dia(cu(w))}</td><td class="n"><button type="button" class="btn sm" data-volver="${w.id}">Volver a la wishlist</button></td></tr>`).join('')}</tbody></table>`
+ $('wHistB').innerHTML=h.length?`<table><thead><tr><th></th><th>Carta</th><th>Mazo</th><th>Reemplaza a</th><th>Estado</th><th></th></tr></thead><tbody>${h.map(w=>`<tr><td class="c-foto">${fotoHTML(w)}</td><td><b>${esc(w.card)}</b></td><td>${esc(nomMazo(w))||'–'}</td><td>${esc(w.replaces)||'–'}</td><td>${w.bought_at?'Comprada':'Quitada'} el ${dia(cu(w))}</td><td class="n"><button type="button" class="btn sm" data-volver="${w.id}">Volver a la wishlist</button></td></tr>`).join('')}</tbody></table>`
   :'<p class="note">Aquí quedan las cartas que marcas como compradas o que quitas.</p>'}
-$('wHistB').addEventListener('click',e=>{const b=e.target.closest('[data-volver]');if(b)intenta(()=>cambiar(+b.dataset.volver,{bought_at:null,deleted_at:null}))});
+$('wHistB').addEventListener('click',e=>{const b=e.target.closest('[data-volver]');if(b)intenta(()=>cambiar(+b.dataset.volver,{bought_at:null,deleted_at:null})).then(()=>{cargarVersiones();buscarRef()})});
 
 /* ================= sugerencias ================= */
 const filtra=(arr,q)=>{const k=plano(q);return k?[...arr.filter(c=>plano(c).startsWith(k)),...arr.filter(c=>!plano(c).startsWith(k)&&plano(c).includes(k))]:arr};
@@ -206,7 +235,7 @@ async function agregar(i){const n=i.value.trim();if(!n||i.disabled)return;i.disa
   const d=mazoLink&&$('fTxt').value===mazoLink.name?mazoLink:null;
   if(repetida(card,d?d.id:'')){avisar(`${card} ya está en la wishlist.`);return}
   await crear({card,deck_id:d?d.id:'',deck_name:d?d.name:'',replaces:null});const id=items[items.length-1].id;nuevas.unshift(id);
-  $('wNew').value='';pintar();cargarDatos();buscarRef();
+  $('wNew').value='';pintar();cargarDatos();buscarRef();cargarFotosCK();
   lista.querySelector(`tr[data-id="${id}"] [data-c=${d?'rep':'deck'}]`).focus()
  }catch(e){avisar('No se pudo guardar: '+(e.message||e))}finally{i.disabled=false}}
 async function editar(i){const w=itemDe(i);if(!w)return;const campo=i.dataset.c==='card'?'card':'replaces',antes=w[campo]||'',v=i.value.trim();
@@ -218,7 +247,7 @@ async function editar(i){const w=itemDe(i);if(!w)return;const campo=i.dataset.c=
    if(campo==='replaces'&&d&&d.cards.length){n=enMazo(d,v);if(!n){vuelve(`“${v}” no está en ${d.name}.`);return}}
    else{n=await oficial(v);if(!n){vuelve(`No encontré “${v}”. Elígela de las sugerencias.`);return}}
    if(campo==='card'&&repetida(n,d?d.id:w.deck_id,w.id)){vuelve(`${n} ya está en la wishlist para ese mazo.`);return}}
-  await cambiar(w.id,{[campo]:n});refila(w);if(campo==='card'){cargarDatos();buscarRef()}
+  await cambiar(w.id,campo==='card'&&w.version?{card:n,version:null}:{[campo]:n});refila(w);if(campo==='card'){cargarDatos();buscarRef();cargarFotosCK()}
  }catch(e){vuelve('No se pudo guardar: '+(e.message||e))}}
 lista.addEventListener('change',async e=>{const s=e.target;if(s.dataset.c!=='deck')return;const w=itemDe(s),d=mazo(s.value),id=d?d.id:'';
  if(repetida(w.card,id,w.id)){avisar(`${w.card} ya está en la wishlist para ese mazo.`);refila(w);return}
@@ -242,6 +271,13 @@ lista.addEventListener('click',async e=>{
   avisar(d?`¡Comprada! En ${d.name}: ${w.replaces?`sale ${w.replaces} y entra`:'entra'} ${w.card}.`:`${w.card} comprada. Quedó en el historial.`,()=>intenta(()=>cambiar(w.id,{bought_at:null})),d&&d.url?{url:d.url,t:'Abrir en '+sitio(d)}:null)}}
  else if('del'in b.dataset&&await intenta(()=>cambiar(w.id,{deleted_at:new Date().toISOString()})))avisar(`${w.card} quitada. Quedó en el historial.`,()=>intenta(()=>cambiar(w.id,{deleted_at:null})));
  b.disabled=false});
+const errVer=e=>/version/.test(e.message||'')?'Falta un paso en Supabase: ejecuta supabase/wishlist-version.sql.':'No se pudo guardar: '+(e.message||e);
+// La más barata de cada carta: basta con quitar la versión elegida, porque sin versión se sigue siempre la más barata
+$('wBarato').onclick=async()=>{const f=activos().filter(w=>w.version),antes=f.map(w=>[w.id,w.version]);
+ if(!f.length){avisar('Todas las cartas ya usan la versión más barata.');return}
+ const t0=suma(f),todas=async pares=>{const r=await Promise.allSettled(pares.map(([id,v])=>cambiar(id,{version:v})));pintar();buscarRef();cargarFotosCK();const m=r.find(x=>x.status==='rejected');if(m)throw m.reason};
+ try{await todas(antes.map(([id])=>[id,null]));const d=t0-suma(f);
+  avisar(`${f.length===1?'1 carta cambió':f.length+' cartas cambiaron'} a la versión más barata${d>.004?`: ${money(d)} menos`:''}.`,()=>todas(antes).catch(e=>avisar(errVer(e))))}catch(e){avisar(errVer(e))}};
 $('wCopy').onclick=async()=>{ // formato "2 Carta", el que aceptan las tiendas
  const m=new Map();for(const x of visibles())m.set(x.card,(m.get(x.card)||0)+1);
  try{await navigator.clipboard.writeText([...m].map(([c,n])=>`${n} ${c}`).join('\n'));avisar('Lista copiada')}catch(e){avisar('El navegador no dejó copiar la lista')}};
@@ -264,18 +300,43 @@ addEventListener('pointerup',()=>soltar(true));addEventListener('pointercancel',
 
 /* ================= foto en grande al tocarla ================= */
 // La carta crece desde su foto chica y vuelve a ella al cerrar (tocando afuera o con Escape).
-const zoom=$('wZoom'),zImg=zoom.firstElementChild;let zDe=null,zCierra=false;
+const zoom=$('wZoom'),zImg=zoom.firstElementChild,zP=$('wZp');let zDe=null,zCierra=false,zW=null,zElige=false,zMsg='',zQ='';
 const quieto=matchMedia('(prefers-reduced-motion:reduce)');
 function vuelo(abre){
  const op={duration:quieto.matches?0:abre?320:220,easing:abre?'cubic-bezier(.2,.9,.3,1.12)':'ease-in',fill:'both'},a=zDe&&zDe.isConnected?zDe.getBoundingClientRect():null,b=zImg.getBoundingClientRect();
  const lejos=a&&a.width&&b.width?{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`,opacity:.6}:{transform:'scale(.6)',opacity:0};
  const pasos=[lejos,{transform:'none',opacity:1}],fondo=[{opacity:0},{opacity:1}];if(!abre){pasos.reverse();fondo.reverse()}
- zoom.animate(fondo,{...op,easing:'ease',pseudoElement:'::backdrop'});return zImg.animate(pasos,op)}
-function abrirZoom(b){const n=b.dataset.zoom,chica=b.querySelector('img').currentSrc,grande=dato(n).normal||img(n,'normal');
- quitarPeek();zDe=b;zImg.alt=n;zImg.dataset.n=n;zImg.src=chica||grande;zImg.getAnimations().forEach(x=>x.cancel());
- const p=new Image();p.onload=()=>{if(zImg.dataset.n===n)zImg.src=grande};p.src=grande; // parte con la chica mientras llega la nítida
- zoom.showModal();vuelo(true)}
-async function cerrarZoom(){if(zCierra||!zoom.open)return;zCierra=true;try{await vuelo(false).finished}catch(e){}zoom.close();zCierra=false}
+ zP.animate(fondo,{...op,easing:'ease'});zoom.animate(fondo,{...op,easing:'ease',pseudoElement:'::backdrop'});return zImg.animate(pasos,op)}
+function zFoto(chica){const w=zW,grande=fotoDe(w,'normal'),k=w.id+grande;zImg.alt=w.card;zImg.dataset.k=k;zImg.src=chica||grande;
+ const p=new Image();p.onload=()=>{if(zImg.dataset.k===k)zImg.src=grande};p.src=grande} // parte con la chica mientras llega la nítida
+function abrirZoom(b){zW=items.find(x=>x.id===+b.dataset.zoom);if(!zW)return;
+ quitarPeek();zDe=b;zElige=false;zMsg='';zQ='';zImg.getAnimations().forEach(x=>x.cancel());zFoto(b.querySelector('img').currentSrc);zPintar();
+ zoom.showModal();vuelo(true);
+ if(!zW.bought_at&&!zW.deleted_at){const w=zW;Promise.all([bajarVer(w.card),bajarSets()]).then(()=>{if(zoom.open&&zW===w&&!zElige)zPintar()})}}
+const nomSet=v=>`${sets[v.set]||v.set}`;
+function zPintar(){const w=zW,act=!w.bought_at&&!w.deleted_at;zP.hidden=!act;zoom.classList.toggle('elige',act&&zElige);if(!act)return;
+ const L=listaVer(w.card),v=L.find(x=>x.id===w.version),x=precio(w),b=masBarata(w.card,L),d=v||(!w.version&&b);
+ zP.innerHTML=`<p><b>${d?esc(nomSet(d)):w.version?'Versión elegida':'Versión más barata'}</b>${d?` #${esc(d.num)}${d.fin?' · '+ACAB[d.fin]:''}`:''}</p>
+  <div class="wprice">${precioHTML(w)}${tendHTML(w)}</div><p class="note">${w.version?'Sigue el precio de esta versión.':'Sigue siempre la versión más barata.'}</p>
+  ${zMsg?`<p class="werr" role="alert">${esc(zMsg)}</p>`:''}
+  <div class="wzb"><button type="button" class="btn sm" data-z="elige" aria-expanded="${zElige}">${zElige?'Cerrar lista':'Usar otra versión'}</button><button type="button" class="btn sm pri" data-z="barata"${w.version?'':' disabled'}>${w.version?'Usar la más barata':'Es la más barata'}</button></div>
+  ${zElige?(L.length>12?`<input type="search" id="zQ" placeholder="Buscar edición" aria-label="Buscar edición" value="${esc(zQ)}">`:'')+'<ul class="wvers" id="zL"></ul>':''}`;
+ if(zElige)zLista()}
+// Mismo criterio que el precio de la tabla: con precio hoy, y a igual precio la normal antes que la foil
+function masBarata(card,L){const c=ck&&(ck[low(card)]||ck[low(card).split(' // ')[0]]);return L.find(x=>c&&c[2]&&x.l===c[2])||L.filter(x=>!x.dia).sort((a,b)=>a.p-b.p||a.fin-b.fin)[0]}
+function zLista(){const w=zW,g=vers.get(grupoDe(low(w.card))),L=listaVer(w.card),b=masBarata(w.card,L),q=plano(zQ);
+ const r=L.filter(x=>!q||plano(nomSet(x)+' '+x.set+' '+x.num+' '+ACAB[x.fin]).includes(q)).sort((x,y)=>(y===b)-(x===b)||!!x.dia-!!y.dia||x.p-y.p||x.fin-y.fin);
+ $('zL').innerHTML=r.map(x=>`<li><button type="button" data-v="${esc(x.id)}" aria-pressed="${x.id===w.version}"><img alt="" loading="lazy" src="${esc(fotoSid(x.sid,'small'))}"><b>${money(x.p)}</b>${x===b?'<i>Más barata</i><br>':''}${esc(nomSet(x))} <small>#${esc(x.num)}${x.fin?' · '+ACAB[x.fin]:''}${x.dia?' · al '+fecha(x.dia):''}</small></button></li>`).join('')
+  ||`<li class="note" style="grid-column:1/-1">${g===undefined?'Buscando versiones…':g===null?'No pude cargar las versiones. Prueba más tarde.':L.length?'Ninguna edición coincide.':'Card Kingdom no tiene precio para esta carta.'}</li>`}
+async function zUsar(v){const w=zW;zMsg='';
+ try{await cambiar(w.id,{version:v})}catch(e){if(zW===w){zMsg=errVer(e);zPintar()}return}
+ refila(w);cargarFotosCK();buscarRef();if(zW!==w||!zoom.open)return;
+ zElige=false;zPintar();zFoto();if(!quieto.matches)zImg.animate([{transform:'scale(.94)',opacity:.4},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}
+zP.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.v)zUsar(b.dataset.v);else if(b.dataset.z==='barata')zUsar(null);
+ else{zElige=!zElige;zQ='';zPintar();const w=zW;if(zElige){await Promise.all([bajarVer(w.card),bajarSets()]);if(zElige&&zW===w)zPintar()}}});
+zP.addEventListener('input',e=>{if(e.target.id==='zQ'){zQ=e.target.value;zLista()}});
+async function cerrarZoom(){if(zCierra||!zoom.open)return;zCierra=true;if(!zDe.isConnected)zDe=lista.querySelector(`[data-zoom="${zW.id}"]`);try{await vuelo(false).finished}catch(e){}zoom.close();zCierra=false}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-zoom]');if(b)abrirZoom(b);else if(e.target===zoom)cerrarZoom()});
 zoom.addEventListener('cancel',e=>{e.preventDefault();cerrarZoom()});
 
@@ -283,7 +344,7 @@ zoom.addEventListener('cancel',e=>{e.preventDefault();cerrarZoom()});
 const peek=$('wPeek');function quitarPeek(){peek.hidden=true;peek.dataset.n=''}
 peek.onload=()=>{if(peek.dataset.n)peek.hidden=false};peek.onerror=quitarPeek;
 if(matchMedia('(hover:hover)').matches)document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-peek]');if(!el||moviendo||zoom.open){quitarPeek();return}
- const n=el.dataset.peek;if(peek.dataset.n===n)return;peek.hidden=true;peek.dataset.n=n;peek.src=dato(n).normal||img(n,'normal')});
+ const n=el.dataset.src||el.dataset.peek;if(peek.dataset.n===n)return;peek.hidden=true;peek.dataset.n=n;peek.src=el.dataset.src||dato(n).normal||img(n,'normal')});
 document.addEventListener('mousemove',e=>{const w=peek.offsetWidth||240,h=w*1.4;
  peek.style.left=Math.max(8,e.clientX+24+w>innerWidth?e.clientX-w-24:e.clientX+24)+'px';peek.style.top=Math.max(8,Math.min(e.clientY-60,innerHeight-h-8))+'px'});
 
@@ -306,6 +367,6 @@ document.addEventListener('mousemove',e=>{const w=peek.offsetWidth||240,h=w*1.4;
   items=guardado(KEY,[]);const l=guardado('edh-tracker-v2',null);
   decks=armarMazos([],{},((l&&l.decks)||[]).filter(d=>d.owner===P).map(d=>({...d,list_url:d.list})))}
  $('wApp').hidden=false;mazoLink=QS.get('d')?mazo(QS.get('d')):null;if(mazoLink)$('fTxt').value=mazoLink.name;
- pintar();cargarDatos();cargarPrecios();
+ pintar();cargarDatos();cargarPrecios();cargarVersiones();
 })().catch(e=>mostrar('No se pudo cargar la wishlist: '+(e.message||e)));
 })();

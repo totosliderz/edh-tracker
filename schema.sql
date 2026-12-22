@@ -161,6 +161,7 @@ create table if not exists wishlist (
   deck_id text not null,               -- id del mazo en la Biblioteca (Moxfield/Archidekt) o en decks; '' = sin mazo
   deck_name text not null default '',  -- nombre al guardarla, por si el mazo desaparece
   replaces text,                       -- carta del mazo que sale (opcional)
+  version text,                        -- versión elegida, 'id de Scryfall:acabado' (0 normal, 1 foil, 2 etched); vacío = la más barata
   bought_at timestamptz,
   deleted_at timestamptz,
   created_at timestamptz default now()

@@ -16,7 +16,7 @@
 <main>
  <p class="sub" id="wSub">Cargando wishlist…</p>
  <div id="wApp" hidden>
-  <div class="wbar"><input id="fTxt" type="search" placeholder="Buscar carta, tipo o mazo" aria-label="Buscar en la wishlist"><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div>
+  <div class="wbar"><input id="fTxt" type="search" placeholder="Buscar carta, tipo o mazo" aria-label="Buscar en la wishlist"><div class="wbtns"><button class="btn sm" type="button" id="wBarato" title="Buscar la versión más barata de todas las cartas de la lista">Usar las más baratas</button><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div></div>
   <div class="card wtabla" id="wList"></div>
   <p class="note" id="wFoot"></p>
   <details class="card whist" id="wHist"><summary id="wHistT">Historial</summary><div class="scroll" id="wHistB"></div></details>
@@ -24,7 +24,7 @@
 </main>
 <ul class="wsug" id="wSug" role="listbox" hidden></ul>
 <div class="wtoast" id="wToast" role="status" hidden><span></span><a class="btn sm pri" target="_blank" rel="noopener" hidden></a><button class="btn sm" type="button" hidden>Deshacer</button></div>
-<dialog class="wzoom" id="wZoom"><img alt=""></dialog>
+<dialog class="wzoom" id="wZoom" aria-label="Carta en grande"><img alt=""><div class="wzp" id="wZp" hidden></div></dialog>
 <img class="wpeek" id="wPeek" alt="" hidden>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
