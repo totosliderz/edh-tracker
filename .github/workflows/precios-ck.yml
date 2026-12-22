@@ -1,0 +1,46 @@
+# Precios de Card Kingdom para la wishlist.
+# Cada día arma ck.json (carta -> precio más barato) con los datos públicos de MTGJSON
+# y lo deja en la rama "precios", aparte de main: no crea versiones ni commits que haya que bajar.
+# Para correrlo a mano: pestaña Actions del repo → "Precios Card Kingdom" → Run workflow.
+name: Precios Card Kingdom
+
+on:
+  schedule:
+    - cron: '47 14 * * *'   # todos los días, 11:47 hora de Chile (14:47 UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/precios-ck.yml', '.github/precios-ck.mjs']
+
+permissions:
+  contents: write
+
+concurrency: precios-ck
+
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Armar ck.json
+        run: |
+          mkdir salida
+          for i in 1 2 3; do
+            node .github/precios-ck.mjs salida/ck.json && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            sleep 60
+          done
+      - name: Publicar en la rama precios
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd salida
+          git init -q -b precios
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ck.json
+          git commit -q -m "Precios Card Kingdom"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" precios

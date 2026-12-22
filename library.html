@@ -59,7 +59,7 @@ body.nosetup .tools,body.nosetup .tabs,body.nosetup .v-shelf,body.nosetup .v-tie
   <div class="tools">
     <input class="search" id="q" type="search" placeholder="Buscar mazo, comandante o carta…" aria-label="Buscar">
     <button class="btn gold" id="upd" type="button">Actualizar mazos</button>
-    <button class="btn" id="wlbtn" type="button">Todas las wishlists</button>
+    <a class="btn" id="wlbtn" href="wishlist.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Wishlist</a>
     <button class="btn" id="exp" type="button">Respaldar</button>
     <label class="btn" for="imp" style="display:inline-flex;align-items:center">Restaurar<input id="imp" type="file" accept="application/json" class="hidden"></label>
   </div>
@@ -162,9 +162,8 @@ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hi
   <h3 id="mt">Actualizar con el marcador</h3>
   <ol>
     <li>Arrastra este botón a tu barra de marcadores (solo la primera vez).<br><a class="btn gold bml" id="bml" href="#">Moxfield → Library</a><small>Si no ves la barra: Ctrl+Shift+B (Cmd+Shift+B en Mac).</small></li>
-    <li>Abre Moxfield desde uno de estos links y haz click en el marcador. Al final aprieta <b>Copiar</b>.<br>
-      <a class="btn" id="moxlink" href="https://moxfield.com/users/Sliderz" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;display:inline-flex;align-items:center">Mazos + precios (~30 s)</a>
-      <a class="btn" id="pxlink" href="https://moxfield.com/users/Sliderz" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;display:inline-flex;align-items:center">Solo precios Card Kingdom (~5 s)</a></li>
+    <li>Abre tu perfil desde este link y haz click en el marcador. Al final aprieta <b>Copiar</b>.<br>
+      <a class="btn" id="moxlink" href="https://moxfield.com/users/Sliderz" target="_blank" rel="noopener" style="margin-top:8px;text-decoration:none;display:inline-flex;align-items:center">Leer mazos (~30 s)</a></li>
     <li>Vuelve aquí y aprieta:</li>
   </ol>
   <button class="btn gold" type="button" id="paste">Pegar y actualizar</button>
@@ -292,17 +291,6 @@ background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 4px 10px rgb
 .pool h3{margin:0 0 8px;font:700 16px Cinzel,serif;color:var(--gold)}
 .pool .tdrop{min-height:112px;border-radius:8px}
 @media(max-width:600px){.trow{grid-template-columns:86px minmax(0,1fr) 38px}.tname input{font-size:16px}.tile,.ph{width:72px;height:78px}.tile span{font-size:9.5px}}
-.wlm .mbox{width:min(760px,100%)}
-.wlm h4{margin:18px 0 6px;font:700 16px Cinzel,serif;color:var(--gold);display:flex;justify-content:space-between;gap:10px}
-.wlm h4 small{font:500 12.5px Inter,sans-serif;color:var(--mute)}
-.wlm ul{list-style:none;margin:0;padding:0}
-.wlm li{display:flex;justify-content:space-between;gap:12px;padding:5px 8px;border-radius:6px;font-size:14.5px}
-.wlm li:nth-child(odd){background:rgba(255,255,255,.035)}
-.wlm li small{color:var(--mute);font-size:12.5px;text-align:right}
-.wlm .seg{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid var(--line);margin-bottom:6px}
-.wlm .seg button{height:34px;padding:0 14px;border-radius:999px;border:0;background:none;cursor:pointer;color:var(--mute);font-size:13.5px}
-.wlm .seg button[aria-pressed=true]{background:#3a2a1a;color:var(--gold)}
-.wlm .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:4px}
 </style>
 <section class="tierw v-tier" aria-label="Tierlist de mazos">
   <div class="tbar">
@@ -315,14 +303,7 @@ background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 4px 10px rgb
   <div class="tiers" id="tiers"></div>
   <div class="pool"><h3>Sin clasificar</h3><div class="tdrop" id="tpool" data-tier=""></div></div>
 </section>
-<div class="modal wlm" id="wlm" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="wlt">
-  <button class="x" type="button" data-close aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  <h3 id="wlt">Todas las wishlists</h3>
-  <div class="top"><div class="seg"><button type="button" data-wv="deck" aria-pressed="true">Por mazo</button><button type="button" data-wv="buy" aria-pressed="false">Lista de compras</button></div>
-    <button class="btn gold" type="button" id="wlcopy">Copiar</button></div>
-  <div id="wlbody"></div>
-</div></div>
-<footer>Las imágenes de cartas vienen de Scryfall y las listas de Moxfield o Archidekt. La mira, las wishlists, la tierlist y dónde va cada mazo se guardan en la base del EDH Tracker y se ven desde cualquier dispositivo.</footer>
+<footer>Las imágenes de cartas vienen de Scryfall y las listas de Moxfield o Archidekt. La mira, la tierlist y dónde va cada mazo se guardan en la base del EDH Tracker y se ven desde cualquier dispositivo.</footer>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -391,54 +372,9 @@ function prep(d) {
 }
 rebuild();
 const T = id => (S.t[id] ||= []);
-const Wl = id => (S.w[id] ||= []);
-const PX = n => (S.px || {})[String(n).toLowerCase()];
-const money = v => '$' + v.toFixed(2);
-const pxHTML = n => { const x = PX(n), k = esc(String(n).toLowerCase());
-  if (!x) return `<small class="px none" data-pxk="${k}">${pxQ.has(String(n).toLowerCase()) ? 'buscando precio…' : 'sin precio aún'}</small>`;
-  if (!x.p) return `<small class="px none" data-pxk="${k}">sin precio</small>`;
-  if (x.src === 'tcg') return `<a class="px tcg" data-pxk="${k}" href="${esc(x.u)}" target="_blank" rel="noopener" title="Precio de referencia TCGplayer (Scryfall), versión más barata: ${esc(x.sn)}. Actualiza precios para ver Card Kingdom.">${money(x.p)} <span>TCG</span></a>`;
-  return `<a class="px" data-pxk="${k}" href="${esc(x.u || 'https://www.cardkingdom.com/catalog/search?filter%5Bname%5D=' + encodeURIComponent(n))}" target="_blank" rel="noopener" title="Card Kingdom NM, versión más barata: ${esc(x.sn)}">${money(x.p)} <span>CK · ${esc(x.s)}</span></a>`; };
-const wlTotal = arr => arr.reduce((a, w) => a + ((PX(w.n) || {}).p || 0), 0);
-const pxQ = new Set(); let pxBusy = false, moxDirect = null;
-const fetchJ = async (u, ms = 6000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(u, {signal: c.signal}); if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; } return await r.json(); } finally { clearTimeout(t); } };
-async function lookupPrice(n) {
-  const k = n.toLowerCase(), q = encodeURIComponent('!"' + n + '" unique:prints');
-  if (sb && moxDirect !== false) {
-    try {
-      const {data, error} = await sb.functions.invoke('moxfield', {body: {action: 'prices', cards: [n]}});
-      if (error || !data || data.error) throw new Error((data && data.error) || (error && error.message) || 'sin respuesta');
-      moxDirect = true;
-      const best = (data.px || {})[k];
-      if (best && best.p) { (S.px ||= {})[k] = Object.assign(best, {n, src: 'ck', at: new Date().toISOString()}); return; }
-    } catch (err) { if (moxDirect !== true) moxDirect = false; }
-  }
-  try {
-    const j = await fetchJ('https://api.scryfall.com/cards/search?q=' + encodeURIComponent('!"' + n + '" unique:prints -is:digital') + '&order=usd&dir=asc');
-    const c = (j.data || []).find(c => c.prices && c.prices.usd);
-    const old = (S.px || {})[k];
-    if (old && old.src !== 'tcg' && old.p) return;
-    (S.px ||= {})[k] = c ? {n, p: +c.prices.usd, s: String(c.set || '').toUpperCase(), sn: c.set_name || '', u: (c.purchase_uris && c.purchase_uris.tcgplayer) || c.scryfall_uri, src: 'tcg', at: new Date().toISOString()} : {n, p: 0, src: 'tcg', at: new Date().toISOString()};
-  } catch (err) { if (err.status === 404) (S.px ||= {})[k] = {n, p: 0, src: 'tcg', at: new Date().toISOString()}; }
-}
-function refreshPx(n) {
-  const k = String(n).toLowerCase();
-  document.querySelectorAll(`[data-pxk="${CSS.escape(k)}"]`).forEach(el => { el.outerHTML = pxHTML(n); });
-  document.querySelectorAll('[data-tot]').forEach(el => { const t = wlTotal(Wl(el.dataset.tot)); el.textContent = t ? money(t) : ''; });
-}
-function queuePx(n) { pxQ.add(n.toLowerCase()); refreshPx(n); if (!pxBusy) runPx(); }
-async function runPx() {
-  pxBusy = true;
-  while (pxQ.size) {
-    const k = pxQ.values().next().value;
-    const n = (Object.values(S.w).flat().find(w => w.n.toLowerCase() === k) || {n: k}).n;
-    await lookupPrice(n); pxQ.delete(k); save(); refreshPx(n);
-    if (!wlm.hidden) renderWL();
-    await new Promise(r => setTimeout(r, 120));
-  }
-  pxBusy = false;
-}
+const WL = {}; // cuántas cartas de la wishlist tiene cada mazo (se editan en wishlist.html)
+const wlN = d => { const t = trOf(d); return (WL[d.id] || 0) + (t ? WL[t.id] || 0 : 0); };
+const wlUrl = id => 'wishlist.html?p=' + encodeURIComponent(P) + (id ? '&d=' + encodeURIComponent(id) : '');
 const byUpd = (a, b) => (b.upd || '').localeCompare(a.upd || '');
 
 const shelf = document.getElementById('shelf');
@@ -453,7 +389,7 @@ function visible() {
 }
 
 function boxHTML(d) {
-  const t = T(d.id).length, w = Wl(d.id).length;
+  const t = T(d.id).length, w = wlN(d);
   const term = q.value.trim().toLowerCase();
   const hit = term && !d.name.toLowerCase().includes(term) && !d.cmd.join(' ').toLowerCase().includes(term)
     ? d.sec.flatMap(s => s[1]).find(c => c[1].toLowerCase().includes(term)) : null;
@@ -471,7 +407,7 @@ function boxHTML(d) {
 }
 
 function drawerHTML(d) {
-  const tg = T(d.id), wl = Wl(d.id);
+  const tg = T(d.id), wl = wlN(d);
   const secs = d.sec.map(([name, cards]) => `<div class="sec"><h3>${esc(name === 'Sideboard' ? 'Sideboard / considerando' : name)}<small>${cards.reduce((a, c) => a + c[0], 0)}</small></h3><ul>${
     cards.map(([n, c]) => `<li class="cr${tg.includes(c) ? ' t' : ''}" data-card="${esc(c)}" title="Click: marcar / desmarcar en la mira"><span class="q">${n}</span><span class="n">${esc(c)}</span>${TARGET}</li>`).join('')}</ul></div>`).join('');
   return `<section class="drawer" id="drawer" data-id="${esc(d.id)}" aria-label="Lista de ${esc(d.name)}">
@@ -487,11 +423,9 @@ function drawerHTML(d) {
           <p class="hint">Cartas que podrían salir. Click en cualquier carta de la lista para marcarla.</p>
           ${tg.length ? `<ul>${tg.map(c => `<li><span class="nm" data-peek="${esc(c)}">${esc(c)}${d.names.has(c) ? '' : ' <small style="color:var(--mute)">· ya salió del mazo</small>'}</span><button class="x" type="button" data-untarget="${esc(c)}" aria-label="Quitar ${esc(c)} de la mira">${X}</button></li>`).join('')}</ul>` : '<p class="none">Nada en la mira todavía.</p>'}
         </section>
-        <section class="wl"><h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Wishlist (${wl.length})<span class="tot" data-tot="${esc(d.id)}">${wlTotal(wl) ? money(wlTotal(wl)) : ''}</span></h4>
-          <p class="hint">Cartas para optimizar el mazo. Puedes indicar por cuál entraría.</p>
-          <form class="add" data-act="add"><input name="card" list="ac" autocomplete="off" placeholder="Nombre de la carta" aria-label="Agregar carta a la wishlist"><button class="btn" type="submit">Agregar</button></form>
-          ${wl.length ? `<ul>${wl.map((w, i) => `<li><span class="nm" data-peek="${esc(w.n)}">${esc(w.n)}${d.names.has(w.n) ? ' <small style="color:#9fe0a8">· ya está en el mazo</small>' : ''}</span>${pxHTML(w.n)}<button class="x" type="button" data-unwish="${i}" aria-label="Quitar ${esc(w.n)}">${X}</button>
-            <select data-swap="${i}" aria-label="Entra por"><option value="">Entra por… (sin definir)</option>${tg.concat(w.o && !tg.includes(w.o) ? [w.o] : []).map(c => `<option${w.o === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></li>`).join('')}</ul>` : '<p class="none">Wishlist vacía.</p>'}
+        <section class="wl"><h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Wishlist (${wl})</h4>
+          <p class="hint">Cartas que faltan para este mazo, con precio y cuál reemplazan.</p>
+          <a class="btn" href="${esc(wlUrl(d.id))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">${wl ? 'Ver wishlist' : 'Agregar a la wishlist'}</a>
         </section>
       </aside></div></section>`;
 }
@@ -572,37 +506,11 @@ shelf.addEventListener('click', e => {
   if (cr) { const c = cr.dataset.card, t = T(id); t.includes(c) ? t.splice(t.indexOf(c), 1) : t.push(c); save(); rerenderDrawer(); return; }
   const ut = e.target.closest('[data-untarget]');
   if (ut) { const t = T(id); t.splice(t.indexOf(ut.dataset.untarget), 1); save(); rerenderDrawer(); return; }
-  const uw = e.target.closest('[data-unwish]');
-  if (uw) { Wl(id).splice(+uw.dataset.unwish, 1); save(); rerenderDrawer(); }
-});
-shelf.addEventListener('submit', e => {
-  e.preventDefault();
-  const f = e.target, id = f.closest('.drawer').dataset.id, n = f.card.value.trim();
-  if (!n) return;
-  if (!Wl(id).some(w => w.n.toLowerCase() === n.toLowerCase())) { Wl(id).push({n, o: ''}); if (!PX(n) || PX(n).src === 'tcg') queuePx(n); }
-  save(); rerenderDrawer();
-  document.querySelector('#drawer .add input')?.focus();
-});
-shelf.addEventListener('change', e => {
-  const s = e.target.closest('[data-swap]'); if (!s) return;
-  Wl(s.closest('.drawer').dataset.id)[+s.dataset.swap].o = s.value; save();
 });
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-move]');
   if (m) { moveDeck(m.dataset.move, m.dataset.to); return; }
   if (e.target.closest('[data-hideall]')) { for (const d of Object.values(DECKS)) if (stOf(d.id) === 'new') S.st[d.id] = 'hidden'; save(); renderAll(); }
-});
-
-// Scryfall autocomplete for the wishlist
-const dl = document.createElement('datalist'); dl.id = 'ac'; document.body.appendChild(dl);
-let acT;
-shelf.addEventListener('input', e => {
-  if (!e.target.matches('.add input')) return;
-  clearTimeout(acT); const v = e.target.value.trim(); if (v.length < 3) return;
-  acT = setTimeout(async () => {
-    try { const r = await fetch('https://api.scryfall.com/cards/autocomplete?q=' + encodeURIComponent(v)); const j = await r.json();
-      dl.innerHTML = (j.data || []).slice(0, 12).map(n => `<option value="${esc(n)}">`).join(''); } catch (err) {}
-  }, 220);
 });
 
 // card preview on hover
@@ -705,7 +613,7 @@ function moxBookmarklet(archLoad) {
         } catch (err) { px[n.toLowerCase()] = {n, p: 0}; }
       }
       const txt = 'TOTOLIB1' + JSON.stringify({at: new Date().toISOString(), user: U, decks: out, ids: pxOnly ? null : all.map(x => x.publicId), px, pxN: wl.length});
-      if (pxOnly) say('Listo: precios Card Kingdom de <b>' + wl.length + '</b> cartas.<br>Aprieta Copiar y vuelve a la Library.'); else say('Listo: leí <b>' + out.length + '</b> mazos' + (fails.length ? ' (no pude leer ' + fails.length + ': ' + e(fails.join(', ')) + ')' : '') + (wl.length ? ' y los precios de <b>' + wl.length + '</b> cartas de tus wishlists' : (onArch ? '' : '<br><small>Sin precios: para traerlos, abre Moxfield desde el link de la Library.</small>')) + '.<br>Aprieta Copiar y vuelve a la Library.');
+      if (pxOnly) say('Listo: precios Card Kingdom de <b>' + wl.length + '</b> cartas.<br>Aprieta Copiar y vuelve a la Library.'); else say('Listo: leí <b>' + out.length + '</b> mazos' + (fails.length ? ' (no pude leer ' + fails.length + ': ' + e(fails.join(', ')) + ')' : '') + (wl.length ? ' y los precios de <b>' + wl.length + '</b> cartas de tus wishlists' : '') + '.<br>Aprieta Copiar y vuelve a la Library.');
       const c = btn('Copiar', async () => {
         try { await navigator.clipboard.writeText(txt); }
         catch (err) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
@@ -755,13 +663,11 @@ async function archLoad(user, known, say) {
   }
   return {decks: out, ids: all.map(s => 'a' + s.id), fails};
 }
-function openManual(why) { const names = [...new Set(Object.values(S.w).flat().map(w => w.n))];
-  const u = encodeURIComponent(LIB.user), base = profUrl() + '#totouser=' + u, pxBase = 'https://moxfield.com/#totouser=' + u;
-  const hw = names.length ? '&totowl=' + encodeURIComponent(JSON.stringify(names)) : '';
-  document.getElementById('moxlink').href = base + (LIB.src === 'archidekt' ? '' : hw);
-  document.getElementById('moxlink').textContent = LIB.src === 'archidekt' ? 'Mazos desde Archidekt (~30 s)' : 'Mazos + precios (~30 s)';
-  document.getElementById('pxlink').href = pxBase + hw + '&totomode=px';
-  document.getElementById('pxlink').classList.toggle('hidden', !names.length); modal.hidden = false; msg(why || '', why ? 'err' : ''); pbox.hidden = true; }
+function openManual(why) {
+  const a = document.getElementById('moxlink');
+  a.href = profUrl() + '#totouser=' + encodeURIComponent(LIB.user);
+  a.textContent = 'Mazos desde ' + SRC() + ' (~30 s)';
+  modal.hidden = false; msg(why || '', why ? 'err' : ''); pbox.hidden = true; }
 const updBtn = document.getElementById('upd');
 async function syncMox() {
   if (!LIB.user) return showSetup();
@@ -802,9 +708,8 @@ async function applyUpdate(txt) {
   if (!txt.startsWith('TOTOLIB1')) throw new Error('Lo pegado no viene del marcador. Vuelve a apretar Copiar en Moxfield.');
   const j = JSON.parse(txt.slice(8));
   if (j.user && LIB.user && j.user.toLowerCase() !== LIB.user.toLowerCase()) throw new Error(`Eso es de @${j.user} y esta biblioteca es de @${LIB.user}.`);
-  if (j.px && Object.keys(j.px).length) { S.px ||= {}; for (const [k, v] of Object.entries(j.px)) if (v.p || !S.px[k] || !S.px[k].p) S.px[k] = v; S.pxAt = j.at || new Date().toISOString(); save(); }
-  if (!j.decks || !j.decks.length) { renderAll(); return `Listo: precios de ${j.pxN || 0} cartas.`; }
-  return (await mergeDecks(j.decks, j.ids)) + (j.pxN ? ` Precios de ${j.pxN} cartas.` : '');
+  if (!j.decks || !j.decks.length) throw new Error('Lo copiado no trae mazos. Vuelve a usar el marcador desde tu perfil.');
+  return mergeDecks(j.decks, j.ids);
 }
 document.getElementById('paste').addEventListener('click', async () => {
   let txt = '';
@@ -860,46 +765,6 @@ const copyText = async (txt, btn) => {
   catch (err) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove(); }
   const o = btn.textContent; btn.textContent = 'Copiado ✓'; setTimeout(() => btn.textContent = o, 1400);
 };
-
-// ---------- all wishlists ----------
-const wlm = document.getElementById('wlm'), wlbody = document.getElementById('wlbody');
-let wlView = 'deck';
-function wlData() {
-  return Object.entries(S.w).map(([id, arr]) => ({d: DECKS[id], arr}))
-    .filter(x => x.d && x.arr.length).sort((a, b) => a.d.name.localeCompare(b.d.name));
-}
-function wlBuy() {
-  const m = new Map();
-  for (const {d, arr} of wlData()) for (const w of arr) { const k = w.n.toLowerCase(); if (!m.has(k)) m.set(k, {n: w.n, decks: []}); m.get(k).decks.push(d.name); }
-  return [...m.values()].sort((a, b) => a.n.localeCompare(b.n));
-}
-function renderWL() {
-  for (const b of wlm.querySelectorAll('[data-wv]')) b.setAttribute('aria-pressed', b.dataset.wv === wlView);
-  const data = wlData();
-  if (!data.length) { wlbody.innerHTML = '<p class="none" style="margin-top:14px">Aún no hay cartas en ninguna wishlist. Abre un mazo y agrega cartas en su panel.</p>'; return; }
-  if (wlView === 'deck') {
-    wlbody.innerHTML = data.map(({d, arr}) => `<h4>${esc(d.name)}<small>${arr.length} carta${arr.length > 1 ? 's' : ''}${wlTotal(arr) ? ' · ' + money(wlTotal(arr)) : ''}</small></h4><ul>${arr.map(w =>
-      `<li><span data-peek="${esc(w.n)}">${esc(w.n)}${w.o ? ` <small>· entra por ${esc(w.o)}</small>` : ''}</span>${pxHTML(w.n)}</li>`).join('')}</ul>`).join('');
-  } else {
-    const b = wlBuy();
-    const tot = b.reduce((a, x) => a + ((PX(x.n) || {}).p || 0) * x.decks.length, 0);
-    wlbody.innerHTML = `<h4>${b.length} cartas distintas<small>${data.reduce((a, x) => a + x.arr.length, 0)} pedidos en ${data.length} mazos${tot ? ' · total ' + money(tot) : ''}</small></h4><ul>${b.map(x =>
-      `<li><span data-peek="${esc(x.n)}">${x.decks.length > 1 ? x.decks.length + '× ' : ''}${esc(x.n)} <small>· ${x.decks.map(esc).join(' · ')}</small></span>${pxHTML(x.n)}</li>`).join('')}</ul>
-      <p class="none" style="margin-top:12px">Verde: Card Kingdom NM, versión más barata${S.pxAt ? ' (al ' + fmtDate(S.pxAt) + ')' : ''}; CK puede no tener stock de esa versión. Dorado “TCG”: referencia de TCGplayer mientras no actualices precios CK.</p>`;
-  }
-}
-document.getElementById('wlbtn').addEventListener('click', () => { wlm.hidden = false; renderWL(); });
-wlm.addEventListener('click', e => {
-  if (e.target === wlm || e.target.closest('[data-close]')) { wlm.hidden = true; return; }
-  const v = e.target.closest('[data-wv]'); if (v) { wlView = v.dataset.wv; renderWL(); }
-});
-document.getElementById('wlcopy').addEventListener('click', e => {
-  const txt = wlView === 'deck'
-    ? wlData().map(({d, arr}) => d.name + '\n' + arr.map(w => '1 ' + w.n + (PX(w.n)?.p ? '  ' + money(PX(w.n).p) : '') + (w.o ? '  (por ' + w.o + ')' : '')).join('\n')).join('\n\n')
-    : wlBuy().map(x => x.decks.length + ' ' + x.n + (PX(x.n)?.p ? '  ' + money(PX(x.n).p) : '')).join('\n');
-  copyText(txt || 'Sin wishlists', e.currentTarget);
-});
-document.addEventListener('keydown', e => { if (e.key === 'Escape') wlm.hidden = true; });
 
 // ---------- tierlist ----------
 const TPAL = ['#ff7f7f','#ffbf7f','#ffdf7f','#ffff7f','#bfff7f','#7fff7f','#7fffff','#7fbfff','#a79bff','#ff9fe0','#d0c4b4'];
@@ -995,19 +860,22 @@ ro.observe(shelf);
 async function boot() {
   if (!P) { sub.textContent = 'Falta el jugador: abre la biblioteca desde el perfil de un jugador en el EDH Tracker.'; document.body.classList.add('nosetup'); return; }
   document.title = `${P}'s MTG Deck Library`; document.getElementById('h1').textContent = `${P}'s MTG Deck Library`;
+  document.getElementById('wlbtn').href = wlUrl();
   if (EMBED) document.body.classList.add('embed'); else document.getElementById('back').classList.remove('hidden');
   try { const l = JSON.parse(localStorage.getItem(KEY) || 'null'); if (l) { S = Object.assign(blankS(), l.S); LIB = Object.assign(LIB, l.LIB); } } catch (e) {}
   if (sb) {
     try {
-      const [lib, st, dk, mt] = await Promise.all([
+      const [lib, st, dk, mt, wl] = await Promise.all([
         sb.from('libraries').select('*').eq('player', P).maybeSingle(),
         sb.from('library_state').select('state').eq('player', P).maybeSingle(),
         sb.from('decks').select('id,commander,owner,retired').eq('owner', P),
-        sb.from('matches').select('seats,winner,deleted_at')]);
+        sb.from('matches').select('seats,winner,deleted_at'),
+        sb.from('wishlist').select('deck_id').eq('player', P).is('bought_at', null).is('deleted_at', null)]);
       for (const r of [lib, st]) if (r.error) throw r.error;
       if (lib.data) LIB = {user: lib.data.moxfield_user || '', src: lib.data.source || 'moxfield', decks: lib.data.decks || [], synced: lib.data.synced_at || ''};
       if (st.data && st.data.state) S = Object.assign(blankS(), st.data.state);
       TR.decks = dk.data || [];
+      for (const w of wl.data || []) WL[w.deck_id] = (WL[w.deck_id] || 0) + 1;
       for (const m of mt.data || []) { if (m.deleted_at) continue; for (const s of m.seats || []) { const r = TR.st[s.deck] ||= {P: 0, W: 0}; r.P++; if (m.winner === s.p) r.W++; } }
       saveLocal();
     } catch (e) { showToast('Sin conexión a la base de datos; mostrando la copia guardada en este navegador.'); }
@@ -1018,9 +886,6 @@ async function boot() {
   renderAll(); stamp();
   if (location.hash === '#tierlist') setTab('tierlist');
   if (!LIB.decks.length) syncMox();
-  const day = 864e5, now = Date.now();
-  for (const w of Object.values(S.w).flat()) { const x = PX(w.n); if (!x || (x.src === 'tcg' && now - Date.parse(x.at || 0) > day)) pxQ.add(w.n.toLowerCase()); }
-  if (pxQ.size) runPx();
 }
 boot();
 }

@@ -109,7 +109,7 @@ tr.click.sel td{background:var(--panel2);font-weight:600}
 .evbar{max-width:1240px;margin:0 auto;padding:8px max(4vw,14px);font-size:14px;color:var(--acc);font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .evbar button{font:600 13px Inter,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;min-height:32px;padding:0 12px;cursor:pointer}
 label.chk{display:flex;gap:10px;align-items:center;min-height:44px}label.chk input{width:22px;min-height:22px}
-.ptabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.ptabs .chip{display:inline-flex;align-items:center;gap:8px}.ptabs svg{width:18px;height:18px;flex:none}
+.ptabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.ptabs .chip{display:inline-flex;align-items:center;gap:8px}.ptabs a.chip{text-decoration:none}.ptabs svg{width:18px;height:18px;flex:none}
 .libframe{display:block;width:100%;height:max(620px,calc(100dvh - 210px));border:0;border-radius:16px;background:#1a120d;box-shadow:0 10px 30px #0005}
 .status{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--mut)}
 .imatch{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}.imatch.bad{border-color:var(--acc)}.imatch.off{opacity:.55}

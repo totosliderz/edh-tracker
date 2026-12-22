@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wishlist · EDH Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Beleren2016-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilos.css">
+<link rel="stylesheet" href="css/wishlist.css">
+<script>try{const t=localStorage.getItem('edh-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="wlpage">
+<header><div class="top"><h1 id="wTitle">Wishlist</h1><a class="btn sm wback" href="./#jugadores">← EDH Tracker</a></div></header>
+<main>
+ <p class="sub" id="wSub">Cargando wishlist…</p>
+ <div id="wApp" hidden>
+  <form class="card wform" id="wForm" autocomplete="off">
+   <h2 id="wfTitle">Agregar a la wishlist</h2>
+   <div class="wfields">
+    <label>Carta que necesito<span class="combo"><input id="wCard" placeholder="Escribe el nombre" role="combobox" aria-expanded="false" aria-controls="wCardL" aria-autocomplete="list"><ul id="wCardL" role="listbox" hidden></ul></span></label>
+    <label>Para el mazo<select id="wDeck"></select></label>
+    <label>Reemplaza a<span class="combo"><input id="wRep" placeholder="Elige primero un mazo" role="combobox" aria-expanded="false" aria-controls="wRepL" aria-autocomplete="list" disabled><ul id="wRepL" role="listbox" hidden></ul></span></label>
+    <div class="wbtns"><button class="btn pri" id="wSave">Agregar</button><button class="btn" type="button" id="wCancel" hidden>Cancelar</button></div>
+   </div>
+   <p class="note" id="wHint"></p>
+   <p class="werr" id="wErr" role="alert" hidden></p>
+  </form>
+  <div class="wbar"><div class="chips" id="wDecks" role="group" aria-label="Ver por mazo"></div><button class="btn sm" type="button" id="wCopy">Copiar lista</button></div>
+  <div id="wList" aria-live="polite"></div>
+  <p class="note" id="wFoot"></p>
+ </div>
+</main>
+<dialog id="wDlg" aria-labelledby="wdT"><div class="dlg" id="wDlgB"></div></dialog>
+<div class="wtoast" id="wToast" role="status" hidden><span></span><button class="btn sm" type="button">Deshacer</button></div>
+<img class="wpeek" id="wPeek" alt="" hidden>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/wishlist.js"></script>
+</body>
+</html>

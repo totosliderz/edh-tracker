@@ -1,5 +1,13 @@
 # Historial de versiones del EDH Tracker
 
+## v2.8 · 22/12/2026
+- perfil de jugador: nuevo botón Wishlist junto a Estadísticas y Biblioteca; abre la wishlist personal en otra pestaña
+- wishlist: cada carta se guarda con el mazo que la va a usar y la carta que reemplaza, con sugerencias sacadas de la lista de ese mazo
+- wishlist: precio de Card Kingdom de cada carta (versión más barata), total por mazo y total general; se actualiza una vez al día
+- wishlist: botón ✓ de comprada, que quita la carta y sugiere ir a Moxfield a hacer el cambio (se puede deshacer)
+- wishlist: vista completa de todos los mazos o de uno solo, botón para abrir cada mazo en Moxfield y copiar la lista
+- biblioteca: la wishlist de cada mazo ahora abre la página nueva; el marcador de Moxfield ya no lee precios
+
 ## v2.7 · 22/12/2026
 - la tarea que mantiene activa la base ahora corre a diario y escribe un latido
 

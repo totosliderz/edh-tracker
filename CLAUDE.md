@@ -14,13 +14,14 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
   - Una pestaña por archivo: `js/resumen.js`, `ranking.js`, `jugadores.js`, `mazos.js`, `partidas.js`, `colores.js`, `retos.js` (incluye ventana de reto), `datos.js` (datos curiosos; también arma las medallas del perfil de jugador), `logros.js` (logros que se ganan, en el perfil; usa todas las partidas sin filtro de paseo).
   - `js/navegacion.js`: render de la pestaña y clics dentro de la vista. `js/form-partida.js`, `js/importar.js`, `js/form-mazo.js`: ventanas. `js/ajustes.js`: ventana de ajustes (engranaje junto a "Hecho por Toto": UB, copiar JSON, papelera). `js/app.js`: paseos, tema, versión e inicio (va al final).
   - Son scripts normales que comparten variables globales: el orden en `index.html` importa y no se pueden repetir nombres entre archivos.
-- `library.html` = Biblioteca (ver README). `schema.sql` es solo referencia; `seed.sql` ya se corrió.
+- `library.html` = Biblioteca (ver README). `wishlist.html` + `js/wishlist.js` + `css/wishlist.css` = wishlist personal (página aparte, no comparte variables con `index.html`). `schema.sql` es solo referencia; `seed.sql` ya se corrió.
 
 ## Base de datos
 - `players`(name). `decks`(id, commander, owner, colors, ub, list_url, retired): id = `dueño/slug-del-commander`, no cambia al renombrar; colors en orden WUBRG, `C` = incoloro; partners = nombres oficiales unidos con ` & ` (la app los muestra cortos).
 - `matches`(id, played_on, turns, duration_min, winner, seats jsonb `[{p, deck}]`, deleted_at): borrar = papelera.
 - `events` = paseos/GP. `ideas` = retos (la web agrega/edita; borrar = `deleted_at`).
 - `matches_history`/`decks_history` los llena el trigger `log_change()`, que debe ser **security definer** (si no, falla editar/borrar).
+- `wishlist`(player, card, deck_id, deck_name, replaces, bought_at, deleted_at): comprada = `bought_at`, quitada = `deleted_at`. `deck_id` = id de la Biblioteca, o de `decks` si el mazo no está ahí. SQL en `supabase/wishlist.sql`.
 - RLS: la web lee, agrega y edita, pero no borra filas.
 
 ## Reglas (decididas por Toto)
@@ -44,5 +45,6 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 
 ## Otros
 - Workflow `mantener-supabase.yml` evita la pausa de Supabase: corre a diario y llama a `latido()` (`supabase/keepalive.sql`), con reintentos; GitHub lo apaga tras 60 días sin commits (reactivar en Actions).
+- Workflow `precios-ck.yml`: precios Card Kingdom (vía MTGJSON; la tienda y Moxfield bloquean consultas directas) a `ck.json` en la rama `precios`, a diario. No mezclar esa rama con `main`.
 - Sin respaldos automáticos: ⚙ Ajustes → "Copiar JSON".
 - Pendiente: mostrar últimas stats guardadas si Supabase no responde; importar partidas pegando texto.
