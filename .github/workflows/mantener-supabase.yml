@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Latido a la base de datos
         run: |
+          # Si config.js ya usa Cloudflare (nubeUrl), no hay nada que mantener despierto
+          if grep -q "nubeUrl: *'http" config.js; then echo "La página ya usa Cloudflare: no hace falta el latido."; exit 0; fi
           URL=$(sed -n "s/.*supabaseUrl: *'\([^']*\)'.*/\1/p" config.js | sed 's#/rest/v1/*$##; s#/*$##')
           KEY=$(sed -n "s/.*supabaseKey: *'\([^']*\)'.*/\1/p" config.js)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No encontré la URL o la clave en config.js"; exit 1; fi

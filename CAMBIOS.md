@@ -1,5 +1,8 @@
 # Historial de versiones del EDH Tracker
 
+## v2.12 · 25/12/2026
+- La base de datos ahora está en Cloudflare en vez de Supabase; todo funciona igual y con el mismo link
+
 ## v2.11 · 22/12/2026
 - wishlist: botón Importar lista de cartas, para pegar una lista completa y agregarlas todas de una vez
 - wishlist: nueva columna Prioridad (low, mid, high), que se puede ordenar

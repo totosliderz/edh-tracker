@@ -6,6 +6,7 @@ Stats de partidas de Commander (EDH) del grupo de Toto. Responde en español, si
 - Página: https://totosliderz.github.io/edh-tracker/ (GitHub Pages desde `main`; cada push se publica solo).
 - Repo `totosliderz/edh-tracker` **público**: nunca subir secretos ni la clave `service_role`. `config.js` (URL + anon key) sí puede ir.
 - Supabase gratis, proyecto `gllnbrjcljdvwncghnyc`. Sin login a propósito.
+- **Base actual: Cloudflare** (Worker + D1 `edh`, `https://edh-tracker.totosliderz.workers.dev`; migración en `cloudflare/PASOS.md`). Supabase queda solo como vuelta atrás. Si `config.js` trae `nubeUrl`, la página usa el Worker + D1 (`cloudflare/worker.js`) a través de `js/nube.js`, que imita a supabase-js; vacío = Supabase. Una columna o tabla nueva va también en `cloudflare/tablas.sql`, `disparadores.sql` y `worker.js`; una operación nueva de supabase-js, en `js/nube.js`.
 - La app está separada en archivos (sin build, todo se carga desde `index.html`). Lee solo el que necesitas:
   - `index.html`: solo el HTML (banner, pestañas, ventanas) y el orden de carga de los scripts.
   - `css/estilos.css`: todos los estilos.

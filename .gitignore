@@ -1,2 +1,6 @@
 # Notas para el próximo commit (las escribe Claude; se vacían solas al hacer commit)
 .cambios
+
+# Copia de datos de la migración a Cloudflare: trae el historial, no se sube
+cloudflare/salida/
+.wrangler/

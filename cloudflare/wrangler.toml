@@ -1,0 +1,10 @@
+# EDH Tracker · Worker de Cloudflare (ver PASOS.md)
+name = "edh-tracker"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "edh"
+# Lo entrega "npx wrangler d1 create edh". No es secreto.
+database_id = "e75fd348-9591-4605-a3c1-831777d5e624"
