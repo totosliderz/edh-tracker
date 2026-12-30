@@ -5,7 +5,7 @@
    Todo lo dudoso queda marcado y no se guarda hasta que alguien lo elija a mano. */
 const idlg=document.getElementById('idlg');let imp=[];
 const DAY=864e5,isoAdd=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
-const WMARK=/[(\[]\s*(?:w|win|gan[oó]|ganador)\s*[)\]]|👑|🏆|♛|✅|(?:^|\s)[-–:]?\s*(?:w|win|gan[oó]|ganador)\s*[:\-–!]?(?=\s|$)/gi;
+const WMARK=/[(\[]\s*(?:w|win|winner|gan[oó]|ganador)\s*[)\]]|👑|🏆|♛|✅|(?:^|\s)[-–:]?\s*(?:w|win|winner|gan[oó]|ganador)\s*[:\-–!]?(?=\s|$)/gi;
 const clean=s=>norm(String(s||'')).replace(/['’`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const WDAYS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
 /* fecha dentro de una línea: 12/12, 12-12-26, 2026-12-12, hoy, ayer, anoche, sábado… y hora opcional (antes de las 6 am = día anterior) */
@@ -26,11 +26,11 @@ function findDate(line){const t=logicalToday(),l=raw(line);let date=null,rest=li
  const h=rest.match(/(?:a las\s*)?\b(\d{1,2})[:h](\d{2})\s*(am|pm|hrs?)?\b/i);
  if(h&&(m||/a las/i.test(h[0])||h[3])){let hr=+h[1];if(/pm/i.test(h[3]||'')&&hr<12)hr+=12;if(hr<6)date=isoAdd(date,-1);rest=rest.replace(h[0],' ')}
  return{date,rest}}
-/* turnos y duración: "T6", "8 turnos", "2hrs30", "2 hrs", "1h30", "dur 1:30", "90 min" */
+/* turnos y duración: "T6", "8 turnos", "2hrs30", "2 hrs", "1h30", "dur 1:30", "90 min", "30m" */
 function findExtra(line){let turns=null,dur=null,rest=line,m;
  if(m=rest.match(/\bt\s?(\d{1,2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:turnos?|t)\b/i)){turns=+m[1];rest=rest.replace(m[0],' ')}
- if(m=rest.match(/\b(?:dur(?:aci[oó]n)?\.?\s*:?\s*)(\d{1,2}):(\d{2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:horas?|hrs?|hs?)\.?\s*(?:y\s*)?(\d{1,2})?\s*(?:min(?:utos)?|m)?\b/i)){dur=+m[1]*60+(+m[2]||0);rest=rest.replace(m[0],' ')}
- else if(m=rest.match(/\b(\d{2,3})\s*min(?:utos)?\b/i)){dur=+m[1];rest=rest.replace(m[0],' ')}
+ if(m=rest.match(/\b(?:dur(?:aci[oó]n)?\.?\s*:?\s*)(\d{1,2}):(\d{2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:horas?|hrs?|hs?)\.?\s*(?:y\s*)?(\d{1,2})?\s*(?:min(?:utos?|s)?|m)?\b/i)){dur=+m[1]*60+(+m[2]||0);rest=rest.replace(m[0],' ')}
+ else if(m=rest.match(/\b(\d{1,3})\s*(?:min(?:utos?|s)?|m)\b/i)){dur=+m[1];rest=rest.replace(m[0],' ')}
  if(turns||dur)rest=rest.replace(/[(\[]\s*[)\]]/g,' ').replace(/[\s\/|·,;\-–]+$/,'');
  return{turns,dur,rest}}
 const playerIn=s=>db.players.find(p=>raw(p)===raw(s.trim()));

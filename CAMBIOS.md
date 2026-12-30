@@ -1,5 +1,9 @@
 # Historial de versiones del EDH Tracker
 
+## v2.14 · 30/12/2026
+- pegar partidas: el ganador se puede marcar con W, win o winner
+- pegar partidas: reconoce duraciones de menos de una hora escritas como 30m
+
 ## v2.13 · 30/12/2026
 - pegar partidas: ahora reconoce los turnos escritos como T6 y la duración como 2hrs30, en la misma línea, abajo o arriba de cada partida
 - pegar partidas: la duración leída se ve y se puede corregir antes de guardar
