@@ -1,5 +1,10 @@
 # Historial de versiones del EDH Tracker
 
+## v2.13 · 30/12/2026
+- pegar partidas: ahora reconoce los turnos escritos como T6 y la duración como 2hrs30, en la misma línea, abajo o arriba de cada partida
+- pegar partidas: la duración leída se ve y se puede corregir antes de guardar
+- pegar partidas: ya no separa en dos un mazo con coma en el nombre cuando va con el jugador
+
 ## v2.12 · 25/12/2026
 - La base de datos ahora está en Cloudflare en vez de Supabase; todo funciona igual y con el mismo link
 

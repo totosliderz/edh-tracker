@@ -12,7 +12,7 @@ const WDAYS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado']
 function findDate(line){const t=logicalToday(),l=raw(line);let date=null,rest=line;
  let m=line.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
  if(m)date=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
- else if(m=line.match(/(?:^|[^\d:])(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?(?![\d:])/)){const d=+m[1],mo=+m[2];
+ else if(m=line.match(/(?:^|[^\d:t])(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?(?![\d:])/i)){const d=+m[1],mo=+m[2];
   if(d>=1&&d<=31&&mo>=1&&mo<=12){let y=m[3]?+m[3]:+t.slice(0,4);if(y<100)y+=2000;
    date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!m[3]&&date>isoAdd(t,7))date=`${y-1}${date.slice(4)}`}else m=null}
  if(m)rest=line.replace(m[0],' ');
@@ -26,16 +26,18 @@ function findDate(line){const t=logicalToday(),l=raw(line);let date=null,rest=li
  const h=rest.match(/(?:a las\s*)?\b(\d{1,2})[:h](\d{2})\s*(am|pm|hrs?)?\b/i);
  if(h&&(m||/a las/i.test(h[0])||h[3])){let hr=+h[1];if(/pm/i.test(h[3]||'')&&hr<12)hr+=12;if(hr<6)date=isoAdd(date,-1);rest=rest.replace(h[0],' ')}
  return{date,rest}}
-/* turnos y duración: "8 turnos", "dur 1:30", "1h30", "90 min" */
+/* turnos y duración: "T6", "8 turnos", "2hrs30", "2 hrs", "1h30", "dur 1:30", "90 min" */
 function findExtra(line){let turns=null,dur=null,rest=line,m;
- if(m=rest.match(/\b(\d{1,2})\s*(?:turnos?|t)\b/i)){turns=+m[1];rest=rest.replace(m[0],' ')}
- if(m=rest.match(/\b(?:dur(?:aci[oó]n)?\.?\s*:?\s*)(\d{1,2}):(\d{2})\b/i)||rest.match(/\b(\d{1,2})\s*h\s*(\d{1,2})?\s*(?:min|m)?\b/i)){dur=+m[1]*60+(+m[2]||0);rest=rest.replace(m[0],' ')}
+ if(m=rest.match(/\bt\s?(\d{1,2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:turnos?|t)\b/i)){turns=+m[1];rest=rest.replace(m[0],' ')}
+ if(m=rest.match(/\b(?:dur(?:aci[oó]n)?\.?\s*:?\s*)(\d{1,2}):(\d{2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:horas?|hrs?|hs?)\.?\s*(?:y\s*)?(\d{1,2})?\s*(?:min(?:utos)?|m)?\b/i)){dur=+m[1]*60+(+m[2]||0);rest=rest.replace(m[0],' ')}
  else if(m=rest.match(/\b(\d{2,3})\s*min(?:utos)?\b/i)){dur=+m[1];rest=rest.replace(m[0],' ')}
+ if(turns||dur)rest=rest.replace(/[(\[]\s*[)\]]/g,' ').replace(/[\s\/|·,;\-–]+$/,'');
  return{turns,dur,rest}}
 const playerIn=s=>db.players.find(p=>raw(p)===raw(s.trim()));
 /* "Toto: Kuja", "Toto - Kuja", "Kuja (Toto)", "Kuja - Toto", "Toto Kuja" */
 function splitHint(s){let m;
  if(m=s.match(/^\s*([^:\-–()]+?)\s*[:\-–]\s*(.+)$/)){if(playerIn(m[1]))return{hint:playerIn(m[1]),text:m[2]};if(playerIn(m[2]))return{hint:playerIn(m[2]),text:m[1]}}
+ if((m=s.match(/^(.+)\s[\-–]\s*(\S+)\s*$/))&&playerIn(m[2]))return{hint:playerIn(m[2]),text:m[1]};
  if((m=s.match(/^(.*?)\s*\(([^)]+)\)\s*$/))&&playerIn(m[2]))return{hint:playerIn(m[2]),text:m[1]};
  if((m=s.match(/^\s*(\S+)\s+(.+)$/))&&playerIn(m[1])&&!deckCands(s).length)return{hint:playerIn(m[1]),text:m[2]};
  return{hint:null,text:s}}
@@ -52,28 +54,35 @@ function deckCands(q,owner=null){let best=0,out=[];
 function splitSeats(line){const out=[];
  for(const chunk of line.split(/\s*[;|·•]\s*|\s+vs\.?\s+/i)){const ps=chunk.split(/\s*,\s*/);
   for(let i=0;i<ps.length;i++){let p=ps[i];
-   while(i+1<ps.length){const a=clean(p.replace(WMARK,' ')),b=clean((p+', '+ps[i+1]).replace(WMARK,' '));
+   while(i+1<ps.length){const sinJug=s=>clean(splitHint(s.replace(WMARK,' ').trim()).text),a=sinJug(p),b=sinJug(p+', '+ps[i+1]);
     if(db.decks.some(d=>[d.commander,...parts(d.commander)].some(n=>clean(n).startsWith(b)))&&!(deckCands(ps[i+1].replace(WMARK,' ')).length&&db.decks.some(d=>clean(d.commander)===a))){p+=', '+ps[++i]}else break}
    if(p.trim())out.push(p)}}
  return out}
 function mkSeat(src){WMARK.lastIndex=0;const win=WMARK.test(src);WMARK.lastIndex=0;
  const{hint,text}=splitHint(src.replace(WMARK,' ').replace(/\s+/g,' ').trim());
  return{text:text.trim(),hint,win,deck:'',player:'',manual:false,newDeck:false}}
-function parseImport(txt){const t=logicalToday(),groups=[];let cur=null,curDate=null,datesFirst=null,pending=[];
+function parseImport(txt){const t=logicalToday(),groups=[];let cur=null,curDate=null,datesFirst=null,pending=[],next=null;
  const close=()=>{if(cur&&cur.lines.length){groups.push(cur);if(!cur.date)pending.push(cur)}cur=null};
- const open=()=>{if(!cur)cur={lines:[],date:curDate,turns:null,dur:null,src:[]}};
+ const open=()=>{if(!cur){cur={lines:[],date:curDate,turns:next?.turns||null,dur:next?.dur||null,src:[]};next=null}};
+ /* turnos/duración en su propia línea: son de la partida de arriba, o de la que viene si van de título o la de arriba ya los tiene */
+ const extra=(ex,title)=>{if(!ex.turns&&!ex.dur)return;
+  if(!cur&&!title&&!next&&groups.length)cur=groups.pop();
+  if(cur&&(title||(ex.turns&&cur.turns)||(ex.dur&&cur.dur)))close();
+  if(cur){cur.turns??=ex.turns;cur.dur??=ex.dur;if(cur.lines.length>=4)close()}
+  else next={turns:ex.turns||next?.turns,dur:ex.dur||next?.dur}};
  for(let line of txt.replace(/\r/g,'').split('\n')){const orig=line.trim();line=orig.replace(/^[\s\-–*•>]+(?=\S)/,'');
   if(!line||/^[-=_~.]{2,}$/.test(line)){close();continue}
   let numbered=false,m=line.match(/^(?:partida|juego|game|mesa)?\s*#?\d{1,3}\s*[.):\-–]\s*/i);
   if(/^(?:partida|juego|game|mesa)\s*#?\d*\s*[.):\-–]?\s*$/i.test(line)){close();continue}
   if(m&&!/^\d{1,2}[\/.\-]\d/.test(line)){numbered=true;line=line.slice(m[0].length)}
   const fd=findDate(line);
-  if(fd){const left=fd.rest.replace(/\b(?:partidas?|fecha|del?|el|jugadas?|juego)\b/gi,'').replace(/[^a-z0-9À-ɏ]/gi,'');
+  if(fd){const fx=findExtra(fd.rest),left=fx.rest.replace(/\b(?:partidas?|fecha|del?|el|jugadas?|juego)\b/gi,'').replace(/[^a-z0-9À-ɏ]/gi,'');
    if(left.length<3){close();if(datesFirst===null)datesFirst=!groups.length;
-    if(!datesFirst)pending.forEach(g=>g.date=fd.date);pending=[];curDate=fd.date;continue}
+    if(!datesFirst)pending.forEach(g=>g.date=fd.date);pending=[];curDate=fd.date;extra(fx,datesFirst);continue}
    line=fd.rest}
   const ex=findExtra(line);
-  if(!clean(ex.rest.replace(WMARK,' '))&&(ex.turns||ex.dur)){if(!cur&&groups.length)cur=groups.pop();open();cur.turns??=ex.turns;cur.dur??=ex.dur;continue}
+  const title=/^\s*(?:partida|juego|game|mesa)\s*#?\d*\W*$/i.test(ex.rest);
+  if((ex.turns||ex.dur)&&(title||!clean(ex.rest.replace(WMARK,' ')))){extra(ex,numbered||title);continue}
   const seats=splitSeats(ex.rest);
   if(numbered||seats.length>=3||(fd&&seats.length>1))close();
   open();if(fd){cur.date=fd.date;curDate=fd.date}cur.turns??=ex.turns;cur.dur??=ex.dur;cur.src.push(orig);
@@ -123,7 +132,7 @@ function drawImp(){const box=document.getElementById('iPrev'),sum=document.getEl
  const pl=db.players;
  box.innerHTML=imp.map((m,i)=>{const ok=!m.problems.length;
   return`<div class="imatch ${m.include?(ok?'':'bad'):'off'}">
-  <div class="row" style="margin:0"><b>Partida ${i+1}</b><input type="date" data-idate="${i}" value="${esc(m.date)}" class="${m.date?'':'warn'}"><input type="number" data-iturns="${i}" value="${m.turns||''}" placeholder="Turnos" min="1" max="40" style="width:100px"><label class="chk" style="min-height:36px"><input type="checkbox" data-iinc="${i}" ${m.include?'checked':''}> Guardar</label></div>
+  <div class="row" style="margin:0"><b>Partida ${i+1}</b><input type="date" data-idate="${i}" value="${esc(m.date)}" class="${m.date?'':'warn'}"><input type="number" data-iturns="${i}" value="${m.turns||''}" placeholder="Turnos" min="1" max="40" style="width:100px"><input data-idur="${i}" value="${fmtDur(m.dur)}" placeholder="hh:mm" aria-label="Duración" style="width:90px"><label class="chk" style="min-height:36px"><input type="checkbox" data-iinc="${i}" ${m.include?'checked':''}> Guardar</label></div>
   ${m.src?`<div class="note">“${esc(m.src)}”</div>`:''}
   ${m.seats.map((s,j)=>`<div class="iseat ${s.manual?'':s.state}"><input data-itext="${i}:${j}" value="${esc(s.text)}" placeholder="Commander"><select data-iplayer="${i}:${j}"><option value="">¿Quién?</option>${pl.map(p=>`<option ${p===s.player?'selected':''}>${esc(p)}</option>`).join('')}</select><select data-ideck="${i}:${j}">${seatOpts(s)}</select><button type="button" class="crown ${m.winner===j?'on':''}" data-iwin="${i}:${j}" aria-label="Ganó">♛</button><button type="button" class="ix" data-idel="${i}:${j}" aria-label="Quitar asiento">✕</button></div>`).join('')}
   <div class="row" style="margin:0"><button type="button" class="btn sm" data-iadd="${i}">＋ Asiento</button>
@@ -140,6 +149,7 @@ document.getElementById('iRead').onclick=()=>{imp=parseImport(document.getElemen
 idlg.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.idate){const m=imp[+d.idate];m.date=t.value;checkImp(m)}
  else if(d.iturns){imp[+d.iturns].turns=+t.value||null}
+ else if(d.idur){const v=parseDur(t.value);if(!isNaN(v))imp[+d.idur].dur=v||null}
  else if(d.iinc){imp[+d.iinc].include=t.checked}
  else if(d.itext){const[m,s]=iAt(d.itext);const h=splitHint(t.value);Object.assign(s,{text:h.text.trim(),hint:h.hint,manual:false,newDeck:false});resolveImp(m)}
  else if(d.iplayer){const[m,s]=iAt(d.iplayer);s.player=t.value;
