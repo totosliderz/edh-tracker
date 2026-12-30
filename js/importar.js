@@ -8,6 +8,8 @@ const DAY=864e5,isoAdd=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+n*DAY).toI
 const WMARK=/[(\[]\s*(?:w|win|winner|gan[oó]|ganador)\s*[)\]]|👑|🏆|♛|✅|(?:^|\s)[-–:]?\s*(?:w|win|winner|gan[oó]|ganador)\s*[:\-–!]?(?=\s|$)/gi;
 const clean=s=>norm(String(s||'')).replace(/['’`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const WDAYS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+/* palabras que pueden ir antes de la duración: "tiempo: 2hrs30", "duracion 30m", "t 1:30" */
+const DLBL='(?:tiempo|duraci[oó]n|dur[oó]?|time|t)[\\s:=.\\-]*(?:de\\s+)?',durRe=s=>new RegExp('(?:\\b'+DLBL+'|\\b)'+s,'i');
 /* fecha dentro de una línea: 12/12, 12-12-26, 2026-12-12, hoy, ayer, anoche, sábado… y hora opcional (antes de las 6 am = día anterior) */
 function findDate(line){const t=logicalToday(),l=raw(line);let date=null,rest=line;
  let m=line.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -24,13 +26,15 @@ function findDate(line){const t=logicalToday(),l=raw(line);let date=null,rest=li
    if(i>=0){const dow=new Date(t+'T12:00:00Z').getUTCDay();date=isoAdd(t,-((dow-i+7)%7));w=new RegExp(WDAYS[i].replace(/[aeiou]/g,v=>`[${v}${'áéíóú'['aeiou'.indexOf(v)]}]`),'i')}}
   if(!date)return null;rest=line.replace(w,' ')}
  const h=rest.match(/(?:a las\s*)?\b(\d{1,2})[:h](\d{2})\s*(am|pm|hrs?)?\b/i);
- if(h&&(m||/a las/i.test(h[0])||h[3])){let hr=+h[1];if(/pm/i.test(h[3]||'')&&hr<12)hr+=12;if(hr<6)date=isoAdd(date,-1);rest=rest.replace(h[0],' ')}
+ /* "tiempo 1:30" o "1h30" al lado de la fecha es duración, no hora */
+ const esDur=h&&!/a las/i.test(h[0])&&!/[ap]m/i.test(h[3]||'')&&(new RegExp('\\b'+DLBL+'$','i').test(rest.slice(0,h.index))||(/^\d+h/i.test(h[0])&&+h[1]<6));
+ if(h&&!esDur&&(m||/a las/i.test(h[0])||h[3])){let hr=+h[1];if(/pm/i.test(h[3]||'')&&hr<12)hr+=12;if(hr<6)date=isoAdd(date,-1);rest=rest.replace(h[0],' ')}
  return{date,rest}}
-/* turnos y duración: "T6", "8 turnos", "2hrs30", "2 hrs", "1h30", "dur 1:30", "90 min", "30m" */
+/* turnos y duración: "T6", "8 turnos", "2hrs30", "2 hrs", "1h30", "dur 1:30", "90 min", "30m", "tiempo: 1:30", "t 30m", "duracion 45" */
 function findExtra(line){let turns=null,dur=null,rest=line,m;
- if(m=rest.match(/\bt\s?(\d{1,2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:turnos?|t)\b/i)){turns=+m[1];rest=rest.replace(m[0],' ')}
- if(m=rest.match(/\b(?:dur(?:aci[oó]n)?\.?\s*:?\s*)(\d{1,2}):(\d{2})\b/i)||rest.match(/\b(\d{1,2})\s*(?:horas?|hrs?|hs?)\.?\s*(?:y\s*)?(\d{1,2})?\s*(?:min(?:utos?|s)?|m)?\b/i)){dur=+m[1]*60+(+m[2]||0);rest=rest.replace(m[0],' ')}
- else if(m=rest.match(/\b(\d{1,3})\s*(?:min(?:utos?|s)?|m)\b/i)){dur=+m[1];rest=rest.replace(m[0],' ')}
+ if(m=rest.match(/\bt[\s:]*(\d{1,2})\b(?!:\d\d\b|\s*(?:h|hs|hrs?|horas?|m|min(?:utos?|s)?)\b)/i)||rest.match(/\b(\d{1,2})\s*(?:turnos?|t)\b/i)){turns=+m[1];rest=rest.replace(m[0],' ')}
+ if(m=rest.match(new RegExp('\\b'+DLBL+'(\\d{1,2}):(\\d{2})\\b','i'))||rest.match(durRe('(\\d{1,2})\\s*(?:horas?|hrs?|hs?)\\.?\\s*(?:y\\s*)?(\\d{1,2})?\\s*(?:min(?:utos?|s)?|m)?\\b'))){dur=+m[1]*60+(+m[2]||0);rest=rest.replace(m[0],' ')}
+ else if(m=rest.match(durRe('(\\d{1,3})\\s*(?:min(?:utos?|s)?|m)\\b'))||rest.match(/\b(?:tiempo|duraci[oó]n|dur[oó]?|time)[\s:=.\-]*(?:de\s+)?(\d{2,3})\b/i)){dur=+m[1];rest=rest.replace(m[0],' ')}
  if(turns||dur)rest=rest.replace(/[(\[]\s*[)\]]/g,' ').replace(/[\s\/|·,;\-–]+$/,'');
  return{turns,dur,rest}}
 const playerIn=s=>db.players.find(p=>raw(p)===raw(s.trim()));
@@ -47,8 +51,12 @@ function cmdScore(q,c){const nq=clean(q);if(!nq)return 0;
  if(names.includes(nq))return 4;if(names.some(n=>n.startsWith(nq)))return 3;
  const wn=clean(c).split(' ');if(nq.split(' ').every(w=>wn.some(x=>x.startsWith(w))))return 2;
  return nq.length>=3&&clean(c).replace(/ /g,'').includes(nq.replace(/ /g,''))?1:0}
-function deckCands(q,owner=null){let best=0,out=[];
- for(const d of db.decks){if(owner&&d.owner!==owner)continue;const s=cmdScore(q,d.commander);if(s>best){best=s;out=[d]}else if(s&&s===best)out.push(d)}
+/* una letra de diferencia: cambiada, de más, de menos o dos dadas vuelta (okaum = Okaun) */
+function near(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
+ const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))}
+const nearCmd=(q,c)=>{const nq=clean(q);return nq.length>=5&&[c,...parts(c),short(c),...parts(c).map(x=>x.split(',')[0])].some(n=>near(nq,clean(n)))?1:0};
+function deckCands(q,owner=null,score=cmdScore){let best=0,out=[];
+ for(const d of db.decks){if(owner&&d.owner!==owner)continue;const s=score(q,d.commander);if(s>best){best=s;out=[d]}else if(s&&s===best)out.push(d)}
  const live=out.filter(d=>!d.retired);return live.length?live:out}
 /* separa una línea en asientos; une "Kuja, Genome Sorcerer" si las dos partes forman un commander */
 function splitSeats(line){const out=[];
@@ -98,7 +106,9 @@ function parseImport(txt){const t=logicalToday(),groups=[];let cur=null,curDate=
 /* reparte jugadores y mazos por descarte: sirve cualquier combinación donde nadie se repite */
 function resolveImp(m){
  const opt=m.seats.map(s=>{if(s.manual)return s.player?[{deck:s.deck,player:s.player}]:null;
-  const c=deckCands(s.text,s.hint);s.cands=c.length?c:(s.hint?deckCands(s.text):[]);
+  s.cands=deckCands(s.text,s.hint);if(!s.cands.length&&s.hint)s.cands=deckCands(s.text);
+  /* nada calza: prueba con una letra de diferencia */
+  s.typo=!s.cands.length;if(s.typo){s.cands=deckCands(s.text,s.hint,nearCmd);if(!s.cands.length&&s.hint)s.cands=deckCands(s.text,null,nearCmd);s.typo=!!s.cands.length}
   return s.cands.length?s.cands.map(d=>({deck:d.id,player:s.hint||d.owner})):null});
  const sols=[],pick=[];let n=0;
  (function go(i){if(n>5000)return;if(i===opt.length){n++;sols.push([...pick]);return}
@@ -136,7 +146,7 @@ function drawImp(){const box=document.getElementById('iPrev'),sum=document.getEl
   ${m.src?`<div class="note">“${esc(m.src)}”</div>`:''}
   ${m.seats.map((s,j)=>`<div class="iseat ${s.manual?'':s.state}"><input data-itext="${i}:${j}" value="${esc(s.text)}" placeholder="Commander"><select data-iplayer="${i}:${j}"><option value="">¿Quién?</option>${pl.map(p=>`<option ${p===s.player?'selected':''}>${esc(p)}</option>`).join('')}</select><select data-ideck="${i}:${j}">${seatOpts(s)}</select><button type="button" class="crown ${m.winner===j?'on':''}" data-iwin="${i}:${j}" aria-label="Ganó">♛</button><button type="button" class="ix" data-idel="${i}:${j}" aria-label="Quitar asiento">✕</button></div>`).join('')}
   <div class="row" style="margin:0"><button type="button" class="btn sm" data-iadd="${i}">＋ Asiento</button>
-  <span class="note ${m.include?(ok?'okc':'badc'):''}">${m.include?(ok?'✓ Lista':'⚠ '+esc(m.problems.join(' · '))):'No se guardará'}${m.dup?' · ⚠ Parece que ya está guardada':''}${m.cut?' · cortada de a 4, revisa':''}</span></div></div>`}).join('');
+  <span class="note ${m.include?(ok?'okc':'badc'):''}">${m.include?(ok?'✓ Lista':'⚠ '+esc(m.problems.join(' · '))):'No se guardará'}${m.dup?' · ⚠ Parece que ya está guardada':''}${m.cut?' · cortada de a 4, revisa':''}${m.seats.filter(s=>s.typo&&!s.manual&&s.deck).map(s=>` · leí “${esc(s.text)}” como ${esc(cmd(s.deck))}`).join('')}</span></div></div>`}).join('');
  const inc=imp.filter(m=>m.include),bad=inc.filter(m=>m.problems.length);
  sum.textContent=`${imp.length} partida${imp.length===1?'':'s'} leída${imp.length===1?'':'s'} · ${inc.length-bad.length} lista${inc.length-bad.length===1?'':'s'}${bad.length?` · ${bad.length} por revisar`:''}`;
  btn.hidden=false;btn.disabled=!inc.length||bad.length>0;btn.textContent=bad.length?'Revisa lo marcado':`Guardar ${inc.length} partida${inc.length===1?'':'s'}`}

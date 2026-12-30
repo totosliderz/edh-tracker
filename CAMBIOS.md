@@ -1,5 +1,9 @@
 # Historial de versiones del EDH Tracker
 
+## v2.15 · 30/12/2026
+- pegar partidas: la duración también se reconoce con tiempo, duracion o t adelante (T6 sigue siendo 6 turnos)
+- pegar partidas: reconoce un mazo aunque tenga una letra mal escrita, como okaum, y avisa cuál leyó
+
 ## v2.14 · 30/12/2026
 - pegar partidas: el ganador se puede marcar con W, win o winner
 - pegar partidas: reconoce duraciones de menos de una hora escritas como 30m
